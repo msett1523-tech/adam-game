@@ -18,7 +18,7 @@ var _island_dirs: Array[Vector3] = []
 func _ready() -> void:
 	_continent_noise.seed = 620261
 	_continent_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_continent_noise.frequency = 1.7
+	_continent_noise.frequency = 0.85
 	_continent_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	_continent_noise.fractal_octaves = 3
 	_elevation_noise.seed = 99173
@@ -44,8 +44,7 @@ func _direction_from_degrees(lat_deg: float, lon_deg: float) -> Vector3:
 
 func _main_score(dir: Vector3) -> float:
 	var angle := MAIN_CENTER.normalized().angle_to(dir)
-	var p := dir * PLANET_RADIUS
-	var warp := _continent_noise.get_noise_3d(p.x, p.y, p.z) * 0.035
+	var warp := _continent_noise.get_noise_3d(dir.x * 3.0, dir.y * 3.0, dir.z * 3.0) * 0.035
 	return angle - warp
 
 func _calibrate_main_continent() -> void:
@@ -89,7 +88,7 @@ func get_elevation(dir: Vector3) -> float:
 		return -18.0 - absf(ocean_noise) * 34.0
 	var p := d * PLANET_RADIUS
 	var n := _elevation_noise.get_noise_3d(p.x, p.y, p.z)
-	var detail := _continent_noise.get_noise_3d(p.x * 0.7, p.y * 0.7, p.z * 0.7)
+	var detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
 	var angle_from_center := MAIN_CENTER.angle_to(d)
 	var edge_score := _main_edge_threshold - _main_score(d) if region == 0 else 0.082 - _island_dirs[region - 1].angle_to(d)
 	var edge_fade := smoothstep(0.0, 0.035 if region == 0 else 0.012, edge_score)
