@@ -5,12 +5,9 @@ extends Node
 
 const PLANET_RADIUS: float = 30000.0
 const TARGET_MAIN_CONTINENT_KM2: float = 600.0
-const MAIN_CENTER: Vector3 = Vector3(0.0, 0.35, 0.94).normalized()
+const MAIN_CENTER: Vector3 = Vector3(0.0, 0.35, 0.94)
 const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932).normalized()
 const CAVE_CLEAR_RADIUS_M: float = 18.0
-const ISLAND_CENTERS: Array[Vector3] = [
-	Vector3(0.0, 0.25, 1.0).normalized(), # placeholder replaced below in _init
-]
 
 var _continent_noise := FastNoiseLite.new()
 var _elevation_noise := FastNoiseLite.new()
@@ -46,7 +43,7 @@ func _direction_from_degrees(lat_deg: float, lon_deg: float) -> Vector3:
 	return Vector3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon)).normalized()
 
 func _main_score(dir: Vector3) -> float:
-	var angle := MAIN_CENTER.angle_to(dir)
+	var angle := MAIN_CENTER.normalized().angle_to(dir)
 	var p := dir * PLANET_RADIUS
 	var warp := _continent_noise.get_noise_3d(p.x, p.y, p.z) * 0.035
 	return angle - warp
