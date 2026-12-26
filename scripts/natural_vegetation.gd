@@ -139,8 +139,8 @@ func _on_quality_changed(preset_name: String) -> void:
 
 func _apply_current_quality() -> void:
 	var q := 1
-	if planet and "current_quality" in planet:
-		q = int(planet.current_quality)
+	if planet:
+		q = int(planet.get("current_quality"))
 	_rebuild_for_quality(q)
 
 func _rebuild_for_quality(q: int) -> void:
@@ -151,18 +151,24 @@ func _rebuild_for_quality(q: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed + q * 1009
 	var bush_points := _sample_points(int(settings.bush), 3.2, rng)
-	var grass_points := _sample_points(int(settings.grass), 1.15, rng)
+	var grass_points := _sample_points(int(settings.grass), 1.15, rng, bush_points, 3.2)
 	_configure_multimesh(_bush_instance, _bush_mesh, bush_points, rng, 0.72, 1.28, float(settings.visibility), true)
 	_configure_multimesh(_grass_instance, _grass_mesh, grass_points, rng, 0.78, 1.24, float(settings.visibility) * 0.72, false)
 	bush_instance_count = bush_points.size()
 	grass_instance_count = grass_points.size()
 	print("Vegetation %s: %d bushes, %d grass clumps." % [str(q), bush_instance_count, grass_instance_count])
 
-func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGenerator) -> Array[Dictionary]:
+func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGenerator, reserved_points: Array[Dictionary] = [], reserved_spacing: float = 0.0) -> Array[Dictionary]:
 	var accepted: Array[Dictionary] = []
 	var spatial: Dictionary = {}
 	var cave_dir := CAVE_SURFACE_DIR.normalized()
 	var cell_size := min_spacing
+	for reserved in reserved_points:
+		var reserved_pos: Vector3 = reserved.position
+		var reserved_cell := Vector3i(floori(reserved_pos.x / cell_size), floori(reserved_pos.y / cell_size), floori(reserved_pos.z / cell_size))
+		if not spatial.has(reserved_cell):
+			spatial[reserved_cell] = []
+		spatial[reserved_cell].append(reserved_pos)
 	var attempts := 0
 	while accepted.size() < target_count and attempts < max_attempts:
 		attempts += 1
@@ -187,7 +193,7 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 					if not spatial.has(key):
 						continue
 					for other in spatial[key]:
-						if world_pos.distance_to(other) < min_spacing:
+						if world_pos.distance_to(other) < maxf(min_spacing, reserved_spacing if not accepted.size() > 0 else min_spacing):
 							overlaps = true
 							break
 					if overlaps:
