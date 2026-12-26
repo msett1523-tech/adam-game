@@ -82,7 +82,7 @@ func _create_landmark(data: Dictionary, index: int) -> void:
 	add_child(tree_root)
 	tree_root.global_position = direction * (radius - 0.35)
 	var yaw := fposmod(float(index) * 2.399963, TAU)
-	tree_root.global_basis = Basis(up, yaw) * Basis(Vector3.UP, up)
+	tree_root.global_basis = WorldMath.get_alignment_basis(up, yaw)
 	tree_root.scale = Vector3.ONE * float(data.scale)
 	landmark_world_positions[String(data.id)] = tree_root.global_position
 
