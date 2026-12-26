@@ -1,5 +1,5 @@
 extends Node3D
-## Orbital view plus a close, smoothly tracked view of Adam.
+## Observation camera: camera-only controls, never changes Adam's simulation.
 
 @export var planet: Node3D
 @export var adam: Node3D
@@ -17,13 +17,21 @@ var focus_adam: bool = false
 func _ready() -> void:
 	_update_orbit()
 
-func toggle_adam_focus() -> bool:
-	focus_adam = not focus_adam
-	return focus_adam
-
-func reset_orbit() -> void:
+func set_orbit_view() -> void:
 	focus_adam = false
 	_target_altitude = 9500.0
+
+func set_land_view() -> void:
+	focus_adam = false
+	if adam:
+		_target_dir = adam.get_surface_direction().normalized()
+	_target_altitude = 260.0
+
+func set_adam_view() -> void:
+	focus_adam = true
+
+func reset_orbit() -> void:
+	set_orbit_view()
 
 func get_altitude() -> float:
 	return _altitude
