@@ -6,7 +6,7 @@ extends Node
 const PLANET_RADIUS: float = 30000.0
 const TARGET_MAIN_CONTINENT_KM2: float = 600.0
 const MAIN_CENTER: Vector3 = Vector3(0.0, 0.35, 0.94)
-const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932).normalized()
+const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932)
 const CAVE_CLEAR_RADIUS_M: float = 18.0
 
 var _continent_noise := FastNoiseLite.new()
@@ -89,7 +89,6 @@ func get_elevation(dir: Vector3) -> float:
 	var p := d * PLANET_RADIUS
 	var n := _elevation_noise.get_noise_3d(p.x, p.y, p.z)
 	var detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
-	var angle_from_center := MAIN_CENTER.angle_to(d)
 	var edge_score := _main_edge_threshold - _main_score(d) if region == 0 else 0.082 - _island_dirs[region - 1].angle_to(d)
 	var edge_fade := smoothstep(0.0, 0.035 if region == 0 else 0.012, edge_score)
 	var lowland := 24.0 + n * 16.0 + detail * 8.0
