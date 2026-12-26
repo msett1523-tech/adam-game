@@ -28,22 +28,22 @@ func _ready() -> void:
 
 	_thought_label = Label.new()
 	_thought_label.position = Vector2(18, 42)
-	_thought_label.size = Vector2(600, 52)
+	_thought_label.size = Vector2(600, 36)
 	_thought_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_thought_label.add_theme_font_size_override("font_size", 17)
 	_thought_label.add_theme_color_override("font_color", Color(1.0, 0.91, 0.72))
 	root.add_child(_thought_label)
 
 	_info_label = Label.new()
-	_info_label.position = Vector2(18, 76)
-	_info_label.size = Vector2(680, 42)
+	_info_label.position = Vector2(18, 80)
+	_info_label.size = Vector2(680, 28)
 	_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info_label.add_theme_font_size_override("font_size", 14)
 	_info_label.add_theme_color_override("font_color", Color(0.78, 0.88, 1.0))
 	root.add_child(_info_label)
 
 	var needs_panel := VBoxContainer.new()
-	needs_panel.position = Vector2(18, 124)
+	needs_panel.position = Vector2(18, 112)
 	needs_panel.custom_minimum_size = Vector2(230, 0)
 	needs_panel.add_theme_constant_override("separation", 2)
 	root.add_child(needs_panel)
