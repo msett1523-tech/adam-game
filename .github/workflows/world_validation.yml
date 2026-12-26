@@ -1,0 +1,50 @@
+name: Validate ADAM spherical world runtime
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-world:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Import and run the actual main scene headlessly
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+          set +e
+          godot --headless --path . --quit-after 5 2>&1 | tee world-validation.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" world-validation.log; then
+            echo "Godot runtime reported script or engine errors." >&2
+            exit 1
+          fi
+
+      - name: Upload runtime validation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adam-world-runtime-validation
+          path: world-validation.log
+          if-no-files-found: ignore
