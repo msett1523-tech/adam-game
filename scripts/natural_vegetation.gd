@@ -161,14 +161,15 @@ func _rebuild_for_quality(q: int) -> void:
 func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGenerator, reserved_points: Array[Dictionary] = [], reserved_spacing: float = 0.0) -> Array[Dictionary]:
 	var accepted: Array[Dictionary] = []
 	var spatial: Dictionary = {}
+	var reserved_spatial: Dictionary = {}
 	var cave_dir := CAVE_SURFACE_DIR.normalized()
 	var cell_size := min_spacing
 	for reserved in reserved_points:
 		var reserved_pos: Vector3 = reserved.position
 		var reserved_cell := Vector3i(floori(reserved_pos.x / cell_size), floori(reserved_pos.y / cell_size), floori(reserved_pos.z / cell_size))
-		if not spatial.has(reserved_cell):
-			spatial[reserved_cell] = []
-		spatial[reserved_cell].append(reserved_pos)
+		if not reserved_spatial.has(reserved_cell):
+			reserved_spatial[reserved_cell] = []
+		reserved_spatial[reserved_cell].append(reserved_pos)
 	var attempts := 0
 	while accepted.size() < target_count and attempts < max_attempts:
 		attempts += 1
@@ -186,14 +187,15 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 		var world_pos := direction * (radius - 0.35)
 		var cell := Vector3i(floori(world_pos.x / cell_size), floori(world_pos.y / cell_size), floori(world_pos.z / cell_size))
 		var overlaps := false
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				for dz in range(-1, 2):
+		var own_range := 1
+		for dx in range(-own_range, own_range + 1):
+			for dy in range(-own_range, own_range + 1):
+				for dz in range(-own_range, own_range + 1):
 					var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
 					if not spatial.has(key):
 						continue
 					for other in spatial[key]:
-						if world_pos.distance_to(other) < maxf(min_spacing, reserved_spacing):
+						if world_pos.distance_to(other) < min_spacing:
 							overlaps = true
 							break
 					if overlaps:
@@ -202,6 +204,24 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 					break
 			if overlaps:
 				break
+		if not overlaps and reserved_spacing > 0.0:
+			var reserved_range := ceili(reserved_spacing / cell_size)
+			for dx in range(-reserved_range, reserved_range + 1):
+				for dy in range(-reserved_range, reserved_range + 1):
+					for dz in range(-reserved_range, reserved_range + 1):
+						var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
+						if not reserved_spatial.has(key):
+							continue
+						for other in reserved_spatial[key]:
+							if world_pos.distance_to(other) < reserved_spacing:
+								overlaps = true
+								break
+						if overlaps:
+							break
+					if overlaps:
+						break
+				if overlaps:
+					break
 		if overlaps:
 			continue
 		if not spatial.has(cell):
