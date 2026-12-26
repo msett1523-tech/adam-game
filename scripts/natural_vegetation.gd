@@ -241,7 +241,7 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 		var position: Vector3 = entry.position
 		var up := SphericalGravity.get_up_vector(position)
 		var yaw := rng.randf_range(0.0, TAU)
-		var basis := Basis(up, yaw) * Basis(Vector3.UP, up)
+		var basis := WorldMath.get_alignment_basis(up, yaw)
 		var scale_value := rng.randf_range(min_scale, max_scale)
 		basis = basis.scaled(Vector3(scale_value, scale_value, scale_value))
 		mm.set_instance_transform(i, Transform3D(basis, position))
