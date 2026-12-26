@@ -279,6 +279,13 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 	return accepted
 
 func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, points: Array[Dictionary], rng: RandomNumberGenerator, min_scale: float, max_scale: float, visibility_end: float, cast_shadow: bool) -> void:
+	if source_mesh == null:
+		push_error("%s: source mesh is null; MultiMesh was not configured." % instance.name)
+		return
+	if source_mesh.get_surface_count() <= 0:
+		push_error("%s: source mesh has no surfaces; MultiMesh was not configured." % instance.name)
+		return
+	print("%s mesh validation: %s, %d surfaces, %d points." % [instance.name, source_mesh.get_class(), source_mesh.get_surface_count(), points.size()])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = source_mesh
