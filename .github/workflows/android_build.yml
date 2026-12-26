@@ -2,8 +2,11 @@ name: Build ADAM Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-apk:
@@ -12,43 +15,62 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Temurin JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept SDK Licenses and Install Platform
+      - name: Configure built-in Android SDK
+        shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $SDK_ROOT or PATH" >&2
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
 
-      - name: Install Godot 4.3 and Export Templates
+      - name: Install official Godot 4.3 and export templates
+        shell: bash
         run: |
-          GODOT_VER="4.3-stable"
-          TEMPLATE_DIR="4.3.stable"
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
-          sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
-          sudo chmod +x /usr/local/bin/godot
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
-          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz"
-          mv templates/* "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}/"
+          set -euo pipefail
+          GODOT_VERSION="4.3-stable"
+          TEMPLATE_VERSION="4.3.stable"
+          GODOT_ZIP="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          TEMPLATE_ARCHIVE="Godot_v${GODOT_VERSION}_export_templates.tpz"
 
-      - name: Setup Debug Keystore and Godot Settings
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${GODOT_ZIP}" -o "$GODOT_ZIP"
+          unzip -q "$GODOT_ZIP"
+          sudo install -m 0755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${TEMPLATE_ARCHIVE}" -o "$TEMPLATE_ARCHIVE"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATE_VERSION}"
+          unzip -q "$TEMPLATE_ARCHIVE"
+          cp -a templates/. "$HOME/.local/share/godot/export_templates/${TEMPLATE_VERSION}/"
+          godot --version
+
+      - name: Create Android debug keystore and Godot editor settings
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.android" "$HOME/.config/godot"
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -keyalg RSA -genkeypair -alias androiddebugkey \
-              -keypass android -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -dname "CN=Android Debug,O=Android,C=US" \
-              -validity 9999 -keysize 2048
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 9999 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
-          cat <<EOF > "$HOME/.config/godot/editor_settings-4.tres"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -59,10 +81,11 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Pre-import Project and Export APK
+      - name: Import project and export Android APK
+        shell: bash
         run: |
-          mkdir -p build
           godot --headless --editor --quit || true
+          mkdir -p build
           godot --headless --export-debug "Android" build/adam-stage1.apk
 
       - name: Upload APK artifact
