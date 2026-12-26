@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/adam.gd" id="1_adam"]
+[ext_resource type="Script" path="res://scripts/adam_needs.gd" id="2_needs"]
+[ext_resource type="Script" path="res://scripts/adam_brain.gd" id="3_brain"]
+
+[node name="Adam" type="CharacterBody3D"]
+script = ExtResource("1_adam")
+
+[node name="Needs" type="Node" parent="."]
+script = ExtResource("2_needs")
+
+[node name="Brain" type="Node" parent="."]
+script = ExtResource("3_brain")
