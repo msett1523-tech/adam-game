@@ -9,15 +9,17 @@ extends Node3D
 @export var max_attempts: int = 120000
 
 const QUALITY_COUNTS := {
-	0: {"bush": 180, "grass": 700, "visibility": 420.0},
-	1: {"bush": 360, "grass": 1400, "visibility": 850.0},
-	2: {"bush": 650, "grass": 2600, "visibility": 1700.0},
+	0: {"forest": 60, "bush": 180, "grass": 700, "visibility": 420.0},
+	1: {"forest": 120, "bush": 360, "grass": 1400, "visibility": 850.0},
+	2: {"forest": 240, "bush": 650, "grass": 2600, "visibility": 1700.0},
 }
 const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932)
 const CAVE_CLEAR_RADIUS: float = 18.0
 
+var _forest_instance: MultiMeshInstance3D
 var _bush_instance: MultiMeshInstance3D
 var _grass_instance: MultiMeshInstance3D
+var _forest_mesh: Mesh
 var _bush_mesh: Mesh
 var _grass_mesh: Mesh
 var _last_quality: int = -1
@@ -27,12 +29,19 @@ var _asset_paths: Array[String] = []
 
 func _ready() -> void:
 	_discover_asset_folders()
-	_bush_mesh = _load_first_asset_mesh(["res://bushes", "res://trees"])
+	_forest_mesh = _load_first_asset_mesh(["res://trees"])
+	if _forest_mesh == null:
+		_forest_mesh = _make_forest_mesh()
+	_bush_mesh = _load_first_asset_mesh(["res://bushes"])
 	_grass_mesh = _load_first_asset_mesh(["res://grass"])
 	if _bush_mesh == null:
 		_bush_mesh = _make_bush_mesh()
 	if _grass_mesh == null:
 		_grass_mesh = _make_grass_mesh()
+	_forest_instance = MultiMeshInstance3D.new()
+	_forest_instance.name = "ForestTreeMultiMesh"
+	_forest_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(_forest_instance)
 	_bush_instance = MultiMeshInstance3D.new()
 	_bush_instance.name = "BushMultiMesh"
 	_bush_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -95,6 +104,40 @@ func _find_mesh_instance(node: Node) -> MeshInstance3D:
 			return result
 	return null
 
+func _make_forest_mesh() -> Mesh:
+	var combined := ArrayMesh.new()
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.25, 0.15, 0.085)
+	bark.roughness = 0.96
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_color = Color(0.17, 0.34, 0.11)
+	leaves.roughness = 0.92
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.16
+	trunk.bottom_radius = 0.30
+	trunk.height = 3.0
+	trunk.radial_segments = 7
+	var trunk_arrays := trunk.get_mesh_arrays()
+	var trunk_vertices: PackedVector3Array = trunk_arrays[Mesh.ARRAY_VERTEX]
+	for i in range(trunk_vertices.size()):
+		trunk_vertices[i].y += 1.5
+	trunk_arrays[Mesh.ARRAY_VERTEX] = trunk_vertices
+	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trunk_arrays)
+	combined.surface_set_material(0, bark)
+	var crown := SphereMesh.new()
+	crown.radius = 1.0
+	crown.height = 2.25
+	crown.radial_segments = 9
+	crown.rings = 6
+	var crown_arrays := crown.get_mesh_arrays()
+	var crown_vertices: PackedVector3Array = crown_arrays[Mesh.ARRAY_VERTEX]
+	for i in range(crown_vertices.size()):
+		crown_vertices[i].y += 3.45
+	crown_arrays[Mesh.ARRAY_VERTEX] = crown_vertices
+	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, crown_arrays)
+	combined.surface_set_material(1, leaves)
+	return combined
+
 func _make_bush_mesh() -> Mesh:
 	var root := ArrayMesh.new()
 	var sphere := SphereMesh.new()
@@ -150,13 +193,18 @@ func _rebuild_for_quality(q: int) -> void:
 	var settings: Dictionary = QUALITY_COUNTS.get(q, QUALITY_COUNTS[1])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed + q * 1009
-	var bush_points := _sample_points(int(settings.bush), 3.2, rng)
-	var grass_points := _sample_points(int(settings.grass), 1.15, rng, bush_points, 3.2)
+	var forest_points := _sample_points(int(settings.forest), 8.0, rng)
+	var bush_points := _sample_points(int(settings.bush), 3.2, rng, forest_points, 5.5)
+	var reserved_for_grass: Array[Dictionary] = []
+	reserved_for_grass.append_array(forest_points)
+	reserved_for_grass.append_array(bush_points)
+	var grass_points := _sample_points(int(settings.grass), 1.15, rng, reserved_for_grass, 1.6)
+	_configure_multimesh(_forest_instance, _forest_mesh, forest_points, rng, 0.82, 1.18, float(settings.visibility), true)
 	_configure_multimesh(_bush_instance, _bush_mesh, bush_points, rng, 0.72, 1.28, float(settings.visibility), true)
 	_configure_multimesh(_grass_instance, _grass_mesh, grass_points, rng, 0.78, 1.24, float(settings.visibility) * 0.72, false)
 	bush_instance_count = bush_points.size()
 	grass_instance_count = grass_points.size()
-	print("Vegetation %s: %d bushes, %d grass clumps." % [str(q), bush_instance_count, grass_instance_count])
+	print("Vegetation %s: %d trees, %d bushes, %d grass clumps." % [str(q), forest_points.size(), bush_instance_count, grass_instance_count])
 
 func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGenerator, reserved_points: Array[Dictionary] = [], reserved_spacing: float = 0.0) -> Array[Dictionary]:
 	var accepted: Array[Dictionary] = []
