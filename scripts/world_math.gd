@@ -129,3 +129,11 @@ func is_lowland_suitable(dir: Vector3) -> bool:
 		return false
 	var normal := get_surface_normal(d)
 	return normal.dot(d) >= 0.94
+
+func get_alignment_basis(up_vector: Vector3, yaw: float = 0.0) -> Basis:
+	var up := up_vector.normalized()
+	var reference := Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+	var x_axis := reference.cross(up).normalized()
+	var z_axis := x_axis.cross(up).normalized()
+	var aligned := Basis(x_axis, up, z_axis)
+	return (Basis(up, yaw) * aligned).orthonormalized()
