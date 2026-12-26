@@ -42,7 +42,7 @@ func _spawn_plants() -> void:
 		var position := direction * (radius - 0.35)
 		var up := SphericalGravity.get_up_vector(position)
 		plant.global_position = position
-		plant.global_basis = Basis(up, rng.randf_range(0.0, TAU)) * Basis(Vector3.UP, up)
+		plant.global_basis = WorldMath.get_alignment_basis(up, rng.randf_range(0.0, TAU))
 		_plants.append(plant)
 		accepted_dirs.append(direction)
 
