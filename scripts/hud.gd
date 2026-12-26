@@ -67,7 +67,7 @@ func _ready() -> void:
 	_observation_panel = PanelContainer.new()
 	_observation_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_observation_panel.offset_left = 18
-	_observation_panel.offset_top = -158
+	_observation_panel.offset_top = -194
 	_observation_panel.offset_right = -18
 	_observation_panel.offset_bottom = -58
 	root.add_child(_observation_panel)
@@ -141,10 +141,7 @@ func _show_status() -> void:
 	]
 
 func _show_sun_time() -> void:
-	var cycle_state := "active"
-	if sky_controller and "paused" in sky_controller:
-		cycle_state = "paused" if sky_controller.paused else "active"
-	_info_label.text = "SUN / TIME — day-night cycle is %s. Observation only; no time controls." % cycle_state
+	_info_label.text = "SUN / TIME — live day-night cycle. Read-only observation; no time controls."
 
 func _show_weather() -> void:
 	_info_label.text = "WEATHER VIEW — weather simulation is not implemented yet."
