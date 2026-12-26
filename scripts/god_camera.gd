@@ -25,7 +25,7 @@ func set_land_view() -> void:
 	focus_adam = false
 	if adam:
 		_target_dir = adam.get_surface_direction().normalized()
-	_target_altitude = 260.0
+	_target_altitude = 120.0
 
 func set_adam_view() -> void:
 	focus_adam = true
