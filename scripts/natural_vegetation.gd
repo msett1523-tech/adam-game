@@ -193,7 +193,7 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 					if not spatial.has(key):
 						continue
 					for other in spatial[key]:
-						if world_pos.distance_to(other) < maxf(min_spacing, reserved_spacing if not accepted.size() > 0 else min_spacing):
+						if world_pos.distance_to(other) < maxf(min_spacing, reserved_spacing):
 							overlaps = true
 							break
 					if overlaps:
