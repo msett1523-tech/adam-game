@@ -13,6 +13,7 @@ var target_direction: Vector3
 var moving: bool = false
 var running: bool = false
 var _rest_timer: float = 0.0
+var _manual_timer: float = 0.0
 var _body_root: Node3D
 
 @onready var needs: Node = $Needs
@@ -96,8 +97,32 @@ func set_intent(action_name: String, destination: Vector3 = Vector3.ZERO, should
 
 func begin_rest(duration: float = 3.0) -> void:
 	_rest_timer = duration
+	_manual_timer = duration
 	moving = false
 	current_action = "Resting"
+
+func manual_walk() -> void:
+	_manual_move(false)
+
+func manual_run() -> void:
+	_manual_move(true)
+
+func manual_rest() -> void:
+	begin_rest(6.0)
+
+func _manual_move(run_fast: bool) -> void:
+	var up := get_surface_direction()
+	var forward := (-global_basis.z).slide(up).normalized()
+	if forward.length_squared() < 0.01:
+		forward = up.cross(Vector3.RIGHT).normalized()
+	target_direction = (up + forward * 0.35).normalized()
+	moving = true
+	running = run_fast
+	_manual_timer = 5.0
+	current_action = "Running" if run_fast else "Walking"
+
+func is_manual_control_active() -> bool:
+	return _manual_timer > 0.0
 
 func _physics_process(delta: float) -> void:
 	var up := SphericalGravity.get_up_vector(global_position)
@@ -110,12 +135,13 @@ func _physics_process(delta: float) -> void:
 		var step := tangent * speed * delta
 		var next_pos := (global_position + step).normalized()
 		global_position = next_pos * surface_radius
-		target_direction = (target_direction - up * target_direction.dot(up)).normalized()
 		_align_to_surface(next_pos)
 	else:
 		global_position = up * surface_radius
 		_align_to_surface(up)
 	velocity = Vector3.ZERO
+	if _manual_timer > 0.0:
+		_manual_timer -= delta
 	if _rest_timer > 0.0:
 		_rest_timer -= delta
 		if _rest_timer <= 0.0:
