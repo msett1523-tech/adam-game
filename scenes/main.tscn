@@ -1,9 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/planet_terrain.gd" id="1_planet"]
 [ext_resource type="Script" path="res://scripts/sky_atmosphere.gd" id="2_sky"]
 [ext_resource type="Script" path="res://scripts/god_camera.gd" id="3_cam"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/adam.tscn" id="5_adam"]
+[ext_resource type="Script" path="res://scripts/forage_spawner.gd" id="6_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/forageable.tscn" id="7_forage"]
 
 [node name="Main" type="Node3D"]
 
@@ -25,9 +28,20 @@ world_env = NodePath("../WorldEnvironment")
 [node name="Planet" type="Node3D" parent="."]
 script = ExtResource("1_planet")
 
-[node name="GodCamera" type="Node3D" parent="." node_paths=PackedStringArray("planet")]
+[node name="Adam" parent="." instance=ExtResource("5_adam")]
+position = Vector3(0, 7160, 0)
+planet = NodePath("../Planet")
+
+[node name="ForageSpawner" type="Node3D" parent="." node_paths=PackedStringArray("planet", "adam")]
+script = ExtResource("6_spawner")
+planet = NodePath("../Planet")
+adam = NodePath("../Adam")
+plant_scene = ExtResource("7_forage")
+
+[node name="GodCamera" type="Node3D" parent="." node_paths=PackedStringArray("planet", "adam")]
 script = ExtResource("3_cam")
 planet = NodePath("../Planet")
+adam = NodePath("../Adam")
 
 [node name="Camera3D" type="Camera3D" parent="GodCamera"]
 current = true
@@ -35,9 +49,10 @@ fov = 58.0
 near = 0.5
 far = 65000.0
 
-[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("planet", "god_camera", "sky_controller", "sun_light")]
+[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("planet", "god_camera", "sky_controller", "sun_light", "adam")]
 script = ExtResource("4_hud")
 planet = NodePath("../Planet")
 god_camera = NodePath("../GodCamera")
 sky_controller = NodePath("../SkyController")
 sun_light = NodePath("../SunLight")
+adam = NodePath("../Adam")
