@@ -15,6 +15,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install software renderer and virtual display
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+
       - name: Install Godot 4.3
         shell: bash
         run: |
@@ -24,13 +31,13 @@ jobs:
           sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
           godot --version
 
-      - name: Import and run the actual main scene headlessly
+      - name: Import and run the actual main scene with software OpenGL
         shell: bash
         run: |
           set -euo pipefail
           godot --headless --editor --path . --quit
           set +e
-          godot --headless --path . --quit-after 5 2>&1 | tee world-validation.log
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --quit-after 5 2>&1 | tee world-validation.log
           run_status=${PIPESTATUS[0]}
           set -e
           if [ "$run_status" -ne 0 ]; then
