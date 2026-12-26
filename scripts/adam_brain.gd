@@ -54,6 +54,8 @@ func _evaluate_needs() -> void:
 func _choose_intent() -> void:
 	if not adam or not needs:
 		return
+	if adam.has_method("is_manual_control_active") and adam.is_manual_control_active():
+		return
 	var scores := {
 		"Eat": (100.0 - needs.hunger) * 1.35,
 		"Drink": (100.0 - needs.thirst) * 1.55,
