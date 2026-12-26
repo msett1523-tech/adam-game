@@ -1,0 +1,27 @@
+name: Build ADAM Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Export Godot 4 Android APK
+        uses: dulvui/godot-android-export@v4
+        with:
+          godot-version: 4.3
+          preset-name: Android
+          export-path: build/adam-stage1.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adam-stage1-apk
+          path: build/adam-stage1.apk
+          if-no-files-found: error
