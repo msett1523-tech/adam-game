@@ -12,6 +12,7 @@ const CAVE_CLEAR_RADIUS_M: float = 18.0
 var _continent_noise := FastNoiseLite.new()
 var _elevation_noise := FastNoiseLite.new()
 var _main_edge_threshold: float = 0.0
+var _main_continent_area_estimate_km2: float = 0.0
 var _ready_calibrated: bool = false
 var _island_dirs: Array[Vector3] = []
 
@@ -63,19 +64,24 @@ func _calibrate_main_continent() -> void:
 	var target_fraction := TARGET_MAIN_CONTINENT_KM2 / (4.0 * PI * PLANET_RADIUS * PLANET_RADIUS / 1_000_000.0)
 	var index := clampi(int(round(target_fraction * float(SAMPLE_COUNT))), 0, SAMPLE_COUNT - 1)
 	_main_edge_threshold = scores[index]
+	_main_continent_area_estimate_km2 = float(index + 1) / float(SAMPLE_COUNT) * (4.0 * PI * PLANET_RADIUS * PLANET_RADIUS / 1_000_000.0)
+	print("Main continent calibrated area estimate: %.2f km2 (target %.2f km2)." % [_main_continent_area_estimate_km2, TARGET_MAIN_CONTINENT_KM2])
 
 func get_main_continent_area_estimate_km2() -> float:
-	return TARGET_MAIN_CONTINENT_KM2
+	return _main_continent_area_estimate_km2
 
 func is_inside_cave_clearance(dir: Vector3) -> bool:
 	return CAVE_SURFACE_DIR.angle_to(dir.normalized()) * PLANET_RADIUS < CAVE_CLEAR_RADIUS_M
+
+func _island_radius(index: int) -> float:
+	return 0.082 + 0.012 * sin(float(index + 1) * 2.17)
 
 func get_land_region(dir: Vector3) -> int:
 	var d := dir.normalized()
 	if _main_score(d) <= _main_edge_threshold:
 		return 0
 	for i in range(_island_dirs.size()):
-		var radius := 0.082 + 0.012 * sin(float(i + 1) * 2.17)
+		var radius := _island_radius(i)
 		if _island_dirs[i].angle_to(d) <= radius:
 			return i + 1
 	return -1
@@ -89,7 +95,7 @@ func get_elevation(dir: Vector3) -> float:
 	var p := d * PLANET_RADIUS
 	var n := _elevation_noise.get_noise_3d(p.x, p.y, p.z)
 	var detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
-	var edge_score := _main_edge_threshold - _main_score(d) if region == 0 else 0.082 - _island_dirs[region - 1].angle_to(d)
+	var edge_score := _main_edge_threshold - _main_score(d) if region == 0 else _island_radius(region - 1) - _island_dirs[region - 1].angle_to(d)
 	var edge_fade := smoothstep(0.0, 0.035 if region == 0 else 0.012, edge_score)
 	var lowland := 24.0 + n * 16.0 + detail * 8.0
 	var hills := 72.0 + absf(n) * 48.0
