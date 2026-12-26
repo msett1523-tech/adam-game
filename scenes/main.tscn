@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/planet_terrain.gd" id="1_planet"]
 [ext_resource type="Script" path="res://scripts/sky_atmosphere.gd" id="2_sky"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/forageable.tscn" id="7_forage"]
 [ext_resource type="Script" path="res://scripts/landmark_trees.gd" id="8_landmarks"]
 [ext_resource type="Script" path="res://scripts/natural_vegetation.gd" id="9_vegetation"]
+[ext_resource type="Script" path="res://scripts/cave_placement.gd" id="10_cave"]
 
 [node name="Main" type="Node3D"]
 
@@ -66,3 +67,6 @@ script = ExtResource("8_landmarks")
 script = ExtResource("9_vegetation")
 planet = NodePath("../Planet")
 adam = NodePath("../Adam")
+
+[node name="CavePlacement" type="Node3D" parent="."]
+script = ExtResource("10_cave")
