@@ -1,8 +1,9 @@
 extends Node3D
-## Places a small set of forage plants on nearby spherical terrain.
+## Places procedural forage plants on nearby spherical terrain.
 
 @export var planet: Node3D
 @export var adam: Node3D
+@export var plant_scene: PackedScene
 @export var plant_count: int = 18
 
 var _plants: Array[Node3D] = []
@@ -11,7 +12,7 @@ func _ready() -> void:
 	call_deferred("_spawn_plants")
 
 func _spawn_plants() -> void:
-	if not planet or not adam:
+	if not planet or not adam or not plant_scene:
 		return
 	var origin: Vector3 = adam.global_position.normalized()
 	var rng := RandomNumberGenerator.new()
@@ -23,16 +24,14 @@ func _spawn_plants() -> void:
 			tangent = origin.cross(Vector3.RIGHT).normalized()
 		var angle := rng.randf_range(0.025, 0.16)
 		var direction := (origin * cos(angle) + tangent * sin(angle)).normalized()
-		var plant := Node3D.new()
-		plant.set_script(load("res://scripts/forageable.gd"))
+		var plant := plant_scene.instantiate() as Node3D
 		add_child(plant)
 		var radius: float = planet.get_surface_radius(direction) if planet.has_method("get_surface_radius") else SphericalGravity.PLANET_RADIUS
 		plant.global_position = direction * (radius + 0.1)
-		var up := direction
-		var forward := up.cross(Vector3.RIGHT).normalized()
+		var forward := direction.cross(Vector3.RIGHT).normalized()
 		if forward.length_squared() < 0.01:
-			forward = up.cross(Vector3.FORWARD).normalized()
-		plant.global_basis = Basis.looking_at(forward, up)
+			forward = direction.cross(Vector3.FORWARD).normalized()
+		plant.global_basis = Basis.looking_at(forward, direction)
 		_plants.append(plant)
 
 func find_nearest_resource(from_position: Vector3) -> Node3D:
