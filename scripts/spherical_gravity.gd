@@ -2,8 +2,8 @@ extends Node
 ## Shared spherical gravity and alignment helper for Planet ADAM.
 ## Planet center is always (0, 0, 0).
 
-const PLANET_RADIUS: float = 6910.0  # ~600 km^2 surface area (Yangon scale)
-const SEA_LEVEL: float = 6910.0
+const PLANET_RADIUS: float = 30000.0
+const SEA_LEVEL: float = 30000.0
 const GRAVITY_STRENGTH: float = 9.81
 
 func get_up_vector(world_pos: Vector3) -> Vector3:
