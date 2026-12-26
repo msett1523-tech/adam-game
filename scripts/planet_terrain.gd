@@ -3,7 +3,7 @@ extends Node3D
 
 signal quality_changed(preset_name: String)
 
-const RADIUS: float = 6910.0
+const RADIUS: float = 30000.0
 const MAX_HEIGHT: float = 290.0
 const OCEAN_OFFSET: float = 0.0
 
@@ -120,16 +120,10 @@ func _rebuild_planet() -> void:
 				_chunks.append(chunk)
 
 func get_elevation(unit_dir: Vector3) -> float:
-	var p := unit_dir * RADIUS
-	var cont: float = _noise_continental.get_noise_3d(p.x, p.y, p.z)
-	var detail: float = _noise_detail.get_noise_3d(p.x, p.y, p.z)
-	var base_h: float = (cont * 0.78 + 0.14) * MAX_HEIGHT
-	var mountain_mask: float = clampf((cont - 0.15) * 2.4, 0.0, 1.0)
-	var final_h: float = base_h + (detail * 0.5 + 0.5) * 140.0 * mountain_mask
-	return final_h
+	return WorldMath.get_elevation(unit_dir)
 
 func get_surface_radius(unit_dir: Vector3) -> float:
-	return RADIUS + get_elevation(unit_dir)
+	return WorldMath.get_surface_radius(unit_dir)
 
 func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
 	var p := unit_dir * RADIUS
@@ -140,7 +134,7 @@ func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
 		return Color(0.10, 0.32, 0.42)
 	elif elev < 8.0:
 		return Color(0.76, 0.69, 0.49)  # Sand / shore
-	elif elev < 78.0:
+	elif elev < 85.0:
 		var meadow := Color(0.32, 0.53, 0.22)
 		var forest := Color(0.18, 0.38, 0.16)
 		var dry_grass := Color(0.54, 0.56, 0.26)
