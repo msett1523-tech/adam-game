@@ -17,22 +17,34 @@ func _spawn_plants() -> void:
 	var origin: Vector3 = adam.global_position.normalized()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 80421
-	for i in range(plant_count):
+	var accepted_dirs: Array[Vector3] = []
+	var attempts := 0
+	while _plants.size() < plant_count and attempts < plant_count * 30:
+		attempts += 1
 		var tangent := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
 		tangent = tangent.slide(origin).normalized()
 		if tangent.length_squared() < 0.01:
 			tangent = origin.cross(Vector3.RIGHT).normalized()
 		var angle := rng.randf_range(0.025, 0.16)
 		var direction := (origin * cos(angle) + tangent * sin(angle)).normalized()
+		if not WorldMath.is_lowland_suitable(direction):
+			continue
+		var too_close := false
+		for previous in accepted_dirs:
+			if previous.angle_to(direction) * WorldMath.PLANET_RADIUS < 2.5:
+				too_close = true
+				break
+		if too_close:
+			continue
 		var plant := plant_scene.instantiate() as Node3D
 		add_child(plant)
-		var radius: float = planet.get_surface_radius(direction) if planet.has_method("get_surface_radius") else SphericalGravity.PLANET_RADIUS
-		plant.global_position = direction * (radius + 0.1)
-		var forward := direction.cross(Vector3.RIGHT).normalized()
-		if forward.length_squared() < 0.01:
-			forward = direction.cross(Vector3.FORWARD).normalized()
-		plant.global_basis = Basis.looking_at(forward, direction)
+		var radius := WorldMath.get_surface_radius(direction)
+		var position := direction * (radius - 0.35)
+		var up := SphericalGravity.get_up_vector(position)
+		plant.global_position = position
+		plant.global_basis = Basis(up, rng.randf_range(0.0, TAU)) * Basis(Vector3.UP, up)
 		_plants.append(plant)
+		accepted_dirs.append(direction)
 
 func find_nearest_resource(from_position: Vector3) -> Node3D:
 	var nearest: Node3D
