@@ -3,7 +3,7 @@
 Offline Godot 4.3 project for Android (no internet permission).
 
 ## Included
-- Spherical planet (~6.91 km radius, ~600 km² surface area)
+- Spherical planet (30 km radius; main continent calibrated to ~600 km², plus six outer islands)
 - Cubed-sphere terrain with biome vertex colors (ocean, shore, meadow, forest, mountain rock, snow peaks)
 - Touch/mouse God Camera (1-finger orbit, 2-finger pinch zoom from orbit down to surface)
 - Day/Night sun cycle & procedural sky
