@@ -1,0 +1,42 @@
+{
+  "traits": {"caution": 0.6, "empathy": 0.7, "curiosity_drive": 0.8, "ingenuity": 0.6, "trust_in_voice": 0.5, "patience": 0.6},
+  "needs": {"hunger": 0.2, "thirst": 0.2, "sleep": 0.1, "warmth": 0.0, "safety": 0.0, "curiosity": 0.6, "loneliness": 0.2},
+  "need_rates": {"hunger": 0.0015, "thirst": 0.0022, "sleep": 0.0008, "curiosity": 0.004, "loneliness": 0.001},
+  "action_weights": {
+    "explore": 1.0, "seek_water": 1.0, "forage": 1.0, "hunt_stalk": 1.0, "hunt_strike": 1.0, "flee": 1.0,
+    "return_to_cave": 1.0, "sleep": 1.0, "warm_up": 1.0, "observe": 1.0, "test_hypothesis": 1.0,
+    "tame_attempt": 1.0, "feed_animal": 1.0, "guide_companion": 1.0, "breed_pair": 1.0, "reflect": 1.0
+  },
+  "predators": ["wolf", "bear", "tiger", "snake"],
+  "instincts": [
+    {"triggers": ["see:wolf"], "outcome": "harm:wolf", "strategy": "avoid", "confidence": 0.5},
+    {"triggers": ["see:bear"], "outcome": "harm:bear", "strategy": "avoid", "confidence": 0.5},
+    {"triggers": ["sign:hoof_tracks", "sign:droppings"], "outcome": "prey_near", "strategy": "crouch_stalk", "confidence": 0.45}
+  ],
+  "thoughts": {
+    "explore": ["What lies past that rise? My feet want to know.", "The land keeps changing. I should learn its shape.", "I have not walked this way before.", "Each ridge hides something. Onward."],
+    "seek_water": ["My mouth is dry. Water first.", "The low ground may hold water.", "I must drink before the heat takes my strength."],
+    "forage": ["My belly speaks. Let me find something I know is good.", "Time to gather what the land offers.", "Hunger makes my hands restless."],
+    "hunt_stalk": ["Low and slow. Loud feet go hungry.", "They have not noticed me. Breathe softly.", "Close the distance one quiet step at a time."],
+    "hunt_strike": ["Now.", "Close enough. Strike true."],
+    "flee": ["Away, now! That {thing} means harm.", "No time to think. Move!", "My skin remembers danger. Run."],
+    "return_to_cave": ["The stone shelter is where I should be.", "Back to the cave before trouble finds me.", "Better under rock than under open sky."],
+    "sleep": ["My eyes are heavy. I will rest.", "The body asks for darkness and stillness."],
+    "warm_up": ["The cold is in my bones. I need warmth.", "My fingers are stiff. Find shelter and heat."],
+    "observe": ["What is that {thing}? I will watch before I touch.", "A {thing}. I do not know it yet.", "Stay still and learn how the {thing} behaves."],
+    "test_hypothesis": ["Carefully now. Touch and smell the {thing} first.", "I have a guess about the {thing}. Let me see if it holds."],
+    "tame_attempt": ["Gently. The {thing} need not fear me.", "An open hand and a little food may win its trust."],
+    "feed_animal": ["Eat, little one. I have some to spare.", "A full belly makes a calm friend."],
+    "guide_companion": ["Come with me. It is safer this way.", "I will not leave you out here."],
+    "breed_pair": ["These two may raise young, if they are calm and near.", "Stay together. New life may follow."],
+    "reflect": ["Let me sit and think on what I have seen.", "The days teach me, if I listen."],
+    "predict_storm": ["Dark sky and restless wind. Rain comes. I remember.", "The air smells the way it did before the storm."],
+    "predict_prey": ["Tracks and droppings, still fresh. A herd is near."],
+    "voice_trust": ["The voice from the sky has been right before. I will heed it."],
+    "voice_doubt": ["The sky speaks, but I will trust my own eyes too."],
+    "inner": ["Something within me stirs, like a half-remembered dream."],
+    "wonder": ["Do the stars watch me, or only shine?", "Who speaks from above, and why to me?"],
+    "learned": ["I understand something new about this land.", "I will not forget this."],
+    "fallback": ["I keep my eyes open and my breath slow."]
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "manifest_version": 1,
+  "engine_target": "Godot 4.3",
+  "verified_in_godot": false,
+  "note": "Animal glTF metadata verified via JSON/binary parse in workspace; Godot 4.3 import check pending via tests/test_asset_import.gd.",
+  "animal_source_folder": "https://drive.google.com/drive/folders/1yJXdB1iSrI8Db7hG77zxZ66vKsqIt0ry",
+  "animals": {
+    "alpaca": {
+      "path": "res://assets/animals/Alpaca.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 1.37,
+      "tris": 2060,
+      "bones": 46,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "bull": {
+      "path": "res://assets/animals/Bull.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 2.97,
+      "tris": 2418,
+      "bones": 42,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "cow": {
+      "path": "res://assets/animals/Cow.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 2.97,
+      "tris": 2450,
+      "bones": 42,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "deer": {
+      "path": "res://assets/animals/Deer.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 3.14,
+      "tris": 2098,
+      "bones": 46,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "donkey": {
+      "path": "res://assets/animals/Donkey.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 3.4,
+      "tris": 2000,
+      "bones": 50,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "horse": {
+      "path": "res://assets/animals/Horse.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 3.44,
+      "tris": 2182,
+      "bones": 50,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "horse_white": {
+      "path": "res://assets/animals/Horse_White.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 3.44,
+      "tris": 2182,
+      "bones": 50,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "stag": {
+      "path": "res://assets/animals/Stag.gltf",
+      "rig_family": "ungulate",
+      "size_mb": 3.08,
+      "tris": 3670,
+      "bones": 38,
+      "anim_count": 13,
+      "verified_in_godot": false
+    },
+    "fox": {
+      "path": "res://assets/animals/Fox.gltf",
+      "rig_family": "canid",
+      "size_mb": 3.02,
+      "tris": 1848,
+      "bones": 51,
+      "anim_count": 12,
+      "verified_in_godot": false
+    },
+    "husky": {
+      "path": "res://assets/animals/Husky.gltf",
+      "rig_family": "canid",
+      "size_mb": 2.92,
+      "tris": 1920,
+      "bones": 49,
+      "anim_count": 12,
+      "verified_in_godot": false
+    },
+    "shiba_inu": {
+      "path": "res://assets/animals/ShibaInu.gltf",
+      "rig_family": "canid",
+      "size_mb": 2.76,
+      "tris": 1950,
+      "bones": 46,
+      "anim_count": 12,
+      "verified_in_godot": false
+    },
+    "wolf": {
+      "path": "res://assets/animals/Wolf.gltf",
+      "rig_family": "canid",
+      "size_mb": 3.03,
+      "tris": 1962,
+      "bones": 51,
+      "anim_count": 12,
+      "verified_in_godot": false
+    }
+  },
+  "plants": {
+    "canopy_tree": {
+      "tier": 1,
+      "fallback": "tree",
+      "max_slope_deg": 38.0,
+      "harvestable": false,
+      "food_id": ""
+    },
+    "fruit_tree": {
+      "tier": 0,
+      "fallback": "tree",
+      "max_slope_deg": 32.0,
+      "harvestable": true,
+      "food_id": "fruit",
+      "nutrition": 0.35,
+      "valence": 0.8
+    },
+    "tropical_bush": {
+      "tier": 2,
+      "fallback": "bush",
+      "max_slope_deg": 45.0,
+      "harvestable": true,
+      "food_id": "berry",
+      "nutrition": 0.22,
+      "valence": 0.6
+    },
+    "wild_flower": {
+      "tier": 2,
+      "fallback": "flower",
+      "max_slope_deg": 45.0,
+      "harvestable": false,
+      "food_id": ""
+    },
+    "toxic_berry_bush": {
+      "tier": 2,
+      "fallback": "bush",
+      "max_slope_deg": 45.0,
+      "harvestable": true,
+      "food_id": "toxic_berry",
+      "nutrition": -0.1,
+      "valence": -0.9
+    },
+    "grass_clump": {
+      "tier": 3,
+      "fallback": "grass",
+      "max_slope_deg": 50.0,
+      "harvestable": false,
+      "food_id": ""
+    }
+  },
+  "pending_packs": [
+    "Quaternius Ultimate Nature Pack",
+    "Quaternius Animated Fish Pack",
+    "Quaternius Ultimate Crops Pack"
+  ]
+}
