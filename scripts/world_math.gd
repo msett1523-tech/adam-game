@@ -11,6 +11,8 @@ const CAVE_CLEAR_RADIUS_M: float = 18.0
 
 var _continent_noise := FastNoiseLite.new()
 var _elevation_noise := FastNoiseLite.new()
+var _valley_noise := FastNoiseLite.new()
+var _micro_noise := FastNoiseLite.new()
 var _main_edge_threshold: float = 0.0
 var _main_continent_area_estimate_km2: float = 0.0
 var _ready_calibrated: bool = false
@@ -27,6 +29,18 @@ func _ready() -> void:
 	_elevation_noise.frequency = 0.00075
 	_elevation_noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_elevation_noise.fractal_octaves = 4
+
+	# Broad drainage forms and fine terrain breakup; fixed seeds keep the world stable.
+	_valley_noise.seed = 28411
+	_valley_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_valley_noise.frequency = 0.00034
+	_valley_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_valley_noise.fractal_octaves = 3
+	_micro_noise.seed = 73109
+	_micro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_micro_noise.frequency = 0.0038
+	_micro_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_micro_noise.fractal_octaves = 2
 	_island_dirs = [
 		_direction_from_degrees(14.5, 44.6),
 		_direction_from_degrees(-5.8, -48.3),
@@ -89,25 +103,38 @@ func get_land_region(dir: Vector3) -> int:
 func get_elevation(dir: Vector3) -> float:
 	var d := dir.normalized()
 	var region := get_land_region(d)
-	if region < 0:
-		var ocean_noise := _elevation_noise.get_noise_3d(d.x * PLANET_RADIUS, d.y * PLANET_RADIUS, d.z * PLANET_RADIUS)
-		return -18.0 - absf(ocean_noise) * 34.0
 	var p := d * PLANET_RADIUS
 	var n := _elevation_noise.get_noise_3d(p.x, p.y, p.z)
-	var detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
+	if region < 0:
+		# Submerged seabed remains below the spherical ocean surface.
+		return -18.0 - absf(n) * 34.0
+
+	var broad_detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
+	var valley := _valley_noise.get_noise_3d(p.x, p.y, p.z)
+	var fine_detail := _micro_noise.get_noise_3d(p.x, p.y, p.z)
 	var edge_score := _main_edge_threshold - _main_score(d) if region == 0 else _island_radius(region - 1) - _island_dirs[region - 1].angle_to(d)
 	var edge_fade := smoothstep(0.0, 0.035 if region == 0 else 0.012, edge_score)
-	var lowland := 24.0 + n * 16.0 + detail * 8.0
-	var hills := 72.0 + absf(n) * 48.0
-	var height := lerpf(lowland, hills, clampf((n + 0.15) * 0.8, 0.0, 1.0))
+
+	# Wide lowlands transition gradually into rolling hills instead of forming bands.
+	var lowland := 19.0 + n * 11.0 + broad_detail * 6.0
+	var upland := 61.0 + absf(n) * 43.0 + broad_detail * 8.0
+	var height := lerpf(lowland, upland, smoothstep(-0.22, 0.48, n))
+
+	# Gently carve broad drainage valleys and add restrained small-scale surface detail.
+	height -= maxf(0.0, 1.0 - absf(valley) * 2.2) * 13.0
+	height += fine_detail * 2.8
+
 	if region == 0:
-		# A broad central mountain spine, with forested foothills and open coastal lowlands.
+		# A broad mountain spine with uneven shoulders and lower foothills.
 		var spine_lon := absf(d.x - MAIN_CENTER.x) + absf(d.z - MAIN_CENTER.z) * 0.08
 		var spine := exp(-pow(spine_lon / 0.12, 2.0)) * exp(-pow((d.y - 0.36) / 0.40, 2.0))
-		height += spine * (110.0 + maxf(n, 0.0) * 110.0)
+		var ridge_variation := 0.82 + 0.18 * absf(broad_detail)
+		height += spine * (102.0 + maxf(n, 0.0) * 108.0) * ridge_variation
 	else:
-		height = 18.0 + absf(n) * 92.0 + maxf(detail, 0.0) * 22.0
-	return maxf(0.1, height * edge_fade)
+		# Smaller islands stay lower and more rounded than the main mountain range.
+		height = 16.0 + absf(n) * 78.0 + maxf(broad_detail, 0.0) * 18.0 + fine_detail * 2.0
+
+	return clampf(height * edge_fade, 0.1, 290.0)
 
 func get_surface_radius(dir: Vector3) -> float:
 	return PLANET_RADIUS + get_elevation(dir)
@@ -117,7 +144,7 @@ func get_surface_normal(dir: Vector3) -> Vector3:
 	var ref := Vector3.UP if absf(up.y) < 0.9 else Vector3.RIGHT
 	var tangent_a := up.cross(ref).normalized()
 	var tangent_b := up.cross(tangent_a).normalized()
-	var step_angle := 8.0 / PLANET_RADIUS
+	var step_angle := 12.0 / PLANET_RADIUS
 	var h_a := get_elevation((up + tangent_a * step_angle).normalized())
 	var h_b := get_elevation((up - tangent_a * step_angle).normalized())
 	var h_c := get_elevation((up + tangent_b * step_angle).normalized())

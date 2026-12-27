@@ -128,32 +128,41 @@ func get_surface_radius(unit_dir: Vector3) -> float:
 func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
 	var p := unit_dir * RADIUS
 	var moist: float = _noise_moisture.get_noise_3d(p.x, p.y, p.z) * 0.5 + 0.5
+	var deep_water := Color(0.045, 0.16, 0.27)
+	var shallow_water := Color(0.09, 0.31, 0.40)
+	var sand := Color(0.76, 0.69, 0.49)
+	var meadow := Color(0.32, 0.53, 0.22)
+	var forest := Color(0.18, 0.38, 0.16)
+	var dry_grass := Color(0.54, 0.56, 0.26)
+	var rock := Color(0.43, 0.41, 0.37)
+	var moss := Color(0.27, 0.39, 0.20)
+	var snow := Color(0.90, 0.92, 0.95)
+
 	if elev < -45.0:
-		return Color(0.05, 0.19, 0.30)
-	elif elev < -8.0:
-		return Color(0.10, 0.32, 0.42)
-	elif elev < 8.0:
-		return Color(0.76, 0.69, 0.49)  # Sand / shore
-	elif elev < 85.0:
-		var meadow := Color(0.32, 0.53, 0.22)
-		var forest := Color(0.18, 0.38, 0.16)
-		var dry_grass := Color(0.54, 0.56, 0.26)
-		var c := dry_grass.lerp(meadow, clampf(moist * 1.4, 0.0, 1.0))
-		return c.lerp(forest, clampf((moist - 0.48) * 1.8, 0.0, 1.0))
-	elif elev < 165.0:
-		var rock := Color(0.41, 0.39, 0.35)
-		var moss := Color(0.27, 0.39, 0.20)
-		return moss.lerp(rock, clampf((elev - 78.0) / 80.0, 0.0, 1.0))
-	elif elev < 235.0:
-		return Color(0.46, 0.44, 0.41)  # High mountain rock
-	else:
-		return Color(0.90, 0.92, 0.95)  # Peak snow
+		return deep_water.lerp(shallow_water, smoothstep(-65.0, -35.0, elev))
+	if elev < -8.0:
+		return shallow_water.lerp(sand, smoothstep(-15.0, 5.0, elev))
+	if elev < 18.0:
+		var shore_grass := dry_grass.lerp(meadow, clampf(moist * 1.35, 0.0, 1.0))
+		return sand.lerp(shore_grass, smoothstep(5.0, 18.0, elev))
+
+	var grass := dry_grass.lerp(meadow, clampf(moist * 1.4, 0.0, 1.0))
+	var lowland_color := grass.lerp(forest, clampf((moist - 0.48) * 1.8, 0.0, 1.0))
+	if elev < 95.0:
+		var foothill := moss.lerp(rock, smoothstep(65.0, 125.0, elev))
+		return lowland_color.lerp(foothill, smoothstep(78.0, 98.0, elev))
+	if elev < 190.0:
+		return moss.lerp(rock, smoothstep(95.0, 175.0, elev))
+	if elev < 255.0:
+		return rock.lerp(snow, smoothstep(225.0, 275.0, elev))
+	return snow
 
 func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float, u1: float, v0: float, v1: float, res: int) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var verts: Array[Vector3] = []
+	var norms: Array[Vector3] = []
 	var cols: Array[Color] = []
 	var stride: int = res + 1
 
@@ -167,6 +176,7 @@ func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float,
 			var unit_dir: Vector3 = cube_pt.normalized()
 			var elev: float = get_elevation(unit_dir)
 			verts.append(unit_dir * (RADIUS + elev))
+			norms.append(WorldMath.get_surface_normal(unit_dir))
 			cols.append(_get_biome_color(elev, unit_dir))
 
 	for y in range(res):
@@ -176,15 +186,13 @@ func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float,
 			var i2: int = i0 + stride
 			var i3: int = i2 + 1
 
-			st.set_color(cols[i0]); st.add_vertex(verts[i0])
-			st.set_color(cols[i2]); st.add_vertex(verts[i2])
-			st.set_color(cols[i1]); st.add_vertex(verts[i1])
+			st.set_normal(norms[i0]); st.set_color(cols[i0]); st.add_vertex(verts[i0])
+			st.set_normal(norms[i2]); st.set_color(cols[i2]); st.add_vertex(verts[i2])
+			st.set_normal(norms[i1]); st.set_color(cols[i1]); st.add_vertex(verts[i1])
 
-			st.set_color(cols[i1]); st.add_vertex(verts[i1])
-			st.set_color(cols[i2]); st.add_vertex(verts[i2])
-			st.set_color(cols[i3]); st.add_vertex(verts[i3])
-
-	st.generate_normals()
+			st.set_normal(norms[i1]); st.set_color(cols[i1]); st.add_vertex(verts[i1])
+			st.set_normal(norms[i2]); st.set_color(cols[i2]); st.add_vertex(verts[i2])
+			st.set_normal(norms[i3]); st.set_color(cols[i3]); st.add_vertex(verts[i3])
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.mesh = st.commit()
 	mesh_inst.material_override = _terrain_material
