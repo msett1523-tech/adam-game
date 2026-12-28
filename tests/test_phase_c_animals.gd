@@ -123,7 +123,7 @@ func _run() -> void:
 	baby.age_seconds = AnimalAgent.ADULT_AGE_SECONDS - 1.0
 	baby._process(2.0)
 	_check(baby.is_adult() and is_equal_approx(baby.get_growth_factor(), 1.0), "Juvenile grows into adult size over simulation time")
-	var grazer_direction := _offset(direction, tangent, 120.0, radius)
+	var grazer_direction := direction
 	var grazer: AnimalAgent = system.call("_spawn_animal", "deer", "male", grazer_direction, AnimalAgent.ADULT_AGE_SECONDS)
 	grazer.hunger = 50.0
 	grazer.energy = 40.0
