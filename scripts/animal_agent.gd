@@ -1,4 +1,5 @@
 extends Node3D
+class_name AnimalAgent
 ## Living spherical-world animal with energy, hunting, taming, breeding and serializable state.
 
 signal died(animal_id: String)
