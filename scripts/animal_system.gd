@@ -2,7 +2,6 @@ extends Node3D
 class_name AnimalSystem
 ## Manages wild populations, hunting, taming, breeding, births and carcass resources.
 
-const ANIMAL_SCRIPT = preload("res://scripts/animal_agent.gd")
 const HABITATS := {
 	"deer": [2, 3, 4],
 	"boar": [2, 3],
@@ -70,7 +69,7 @@ func _spawn_animal(species: String, sex: String, direction: Vector3, age_seconds
 	if not is_finite(radius) or radius <= 0.0:
 		return null
 	_spawn_counter += 1
-	var animal := ANIMAL_SCRIPT.new() as AnimalAgent
+	var animal := AnimalAgent.new()
 	animal.configure("animal_%04d" % _spawn_counter, species, sex, spawn_seed + _spawn_counter * 7919, age_seconds)
 	animal.owner_adam = adam
 	animal.position = direction.normalized() * (radius + 0.12)
