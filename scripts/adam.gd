@@ -212,7 +212,9 @@ func get_surface_direction() -> Vector3:
 
 func get_surface_temperature() -> float:
 	var sun_factor := 0.0
-	var sun := get_tree().current_scene.get_node_or_null("SunLight")
+	var tree := get_tree()
+	var scene: Node = tree.current_scene if tree != null else null
+	var sun: Node = scene.get_node_or_null("SunLight") if scene != null else null
 	if sun is DirectionalLight3D:
 		sun_factor = maxf(0.0, sun.global_basis.z.dot(get_surface_direction()))
 	return 8.0 + sun_factor * 24.0
