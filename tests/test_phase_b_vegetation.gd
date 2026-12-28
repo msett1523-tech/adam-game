@@ -121,6 +121,11 @@ func _run() -> void:
 				deterministic = false
 				break
 	_check(deterministic, "Clustered vegetation generation is deterministic for a fixed seed")
+	# Full high-quality build proves the 100k target is actually reachable, not just configured.
+	await vegetation.call("_rebuild_for_quality", 2)
+	var generated_total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
+	_check(bool(vegetation.get("generation_complete")) and generated_total == 100000, "HIGH quality generation completes exactly 100,000 vegetation instances")
+
 	vegetation.queue_free()
 	await process_frame
 
