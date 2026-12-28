@@ -9,6 +9,7 @@ on:
       - "scenes/**"
       - "tests/test_phase_a_terrain.gd"
       - "tests/test_phase_b_vegetation.gd"
+      - "tests/test_main_scene_vegetation.gd"
       - "project.godot"
   workflow_dispatch:
 
@@ -40,19 +41,20 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit
 
-      - name: Run actual main scene smoke test with software OpenGL
+      - name: Run actual main scene and wait for MEDIUM vegetation with software OpenGL
         shell: bash
         run: |
           set -euo pipefail
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --quit-after 5 2>&1 | tee phase-a-main-scene.log
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_main_scene_vegetation.gd 2>&1 | tee phase-b-main-scene-vegetation.log
           run_status=${PIPESTATUS[0]}
           set -e
           if [ "$run_status" -ne 0 ]; then
             exit "$run_status"
           fi
-          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" phase-a-main-scene.log; then
-            echo "Main scene smoke test reported script or engine errors." >&2
+          grep -F "ALL MAIN SCENE VEGETATION CHECKS PASSED." phase-b-main-scene-vegetation.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:|ObjectDB instances leaked" phase-b-main-scene-vegetation.log; then
+            echo "Main scene vegetation integration reported runtime errors or leaked objects." >&2
             exit 1
           fi
 
@@ -92,7 +94,7 @@ jobs:
         with:
           name: adam-phase-a-terrain-test-logs
           path: |
-            phase-a-main-scene.log
+            phase-b-main-scene-vegetation.log
             phase-a-terrain-tests-opengl.log
             phase-b-vegetation-foundation.log
           if-no-files-found: warn
