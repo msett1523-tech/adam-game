@@ -82,7 +82,6 @@ func _run() -> void:
 	system.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(system)
 	print("PHASE C: AnimalSystem added.")
-	await process_frame
 	var sampled_animal_habitat: Vector3 = system.call("_sample_spawn_direction", "deer")
 	_check(sampled_animal_habitat.length_squared() > 0.5, "AnimalSystem finds valid species-specific habitat for spawning")
 	print("PHASE C: inventory and habitat checks complete.")
@@ -168,11 +167,10 @@ func _run() -> void:
 	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
 
 	_finished = true
-	system.queue_free()
-	adam.queue_free()
-	inventory.queue_free()
-	inventory_copy.queue_free()
-	await process_frame
+	system.free()
+	adam.free()
+	inventory.free()
+	inventory_copy.free()
 	if _failures > 0:
 		push_error("Phase C animal tests FAILED (%d failures)." % _failures)
 		quit(1)
