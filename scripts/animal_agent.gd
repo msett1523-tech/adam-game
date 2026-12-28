@@ -266,8 +266,7 @@ func _die() -> void:
 		return
 	life_state = LifeState.DEAD
 	pregnant = false
-	_visual_root.rotation.z = PI * 0.5
-	_body_material.albedo_color = _body_material.albedo_color.darkened(0.28)
+	_update_visual_state()
 	died.emit(animal_id)
 
 func harvest() -> Dictionary:
@@ -333,6 +332,15 @@ func restore_state(state: Dictionary) -> bool:
 func _update_visual_state() -> void:
 	if _visual_root == null:
 		return
+	if life_state == LifeState.DEAD:
+		_visual_root.rotation.z = PI * 0.5
+		_visual_root.visible = not harvested
+		if _body_material:
+			_body_material.albedo_color = SPECIES_DATA[species_id].color.darkened(0.28)
+		if _collar:
+			_collar.visible = false
+		return
+	_visual_root.visible = true
 	if life_state == LifeState.DOMESTICATED and _collar == null:
 		_collar = MeshInstance3D.new()
 		_collar.name = "DomesticationCollar"
