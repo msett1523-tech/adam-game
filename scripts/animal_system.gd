@@ -233,6 +233,9 @@ func capture_state() -> Dictionary:
 	return {
 		"spawn_counter": _spawn_counter,
 		"rng_state": _rng.state,
+		"spawn_seed": spawn_seed,
+		"initial_population": initial_population,
+		"max_population": max_population,
 		"animals": states
 	}
 
@@ -240,15 +243,23 @@ func restore_state(state: Dictionary) -> bool:
 	var raw_animals: Variant = state.get("animals", null)
 	if not raw_animals is Array:
 		return false
+	for raw in raw_animals:
+		if not raw is Dictionary:
+			return false
+		var species := String(raw.get("species_id", ""))
+		var position: Variant = raw.get("position", null)
+		if not AnimalAgent.SPECIES_DATA.has(species) or not position is Vector3 or not position.is_finite():
+			return false
 	for animal in _animals:
 		if is_instance_valid(animal):
 			animal.queue_free()
 	_animals.clear()
 	_spawn_counter = max(0, int(state.get("spawn_counter", 0)))
+	spawn_seed = int(state.get("spawn_seed", spawn_seed))
+	initial_population = clampi(int(state.get("initial_population", initial_population)), 0, 48)
+	max_population = clampi(int(state.get("max_population", max_population)), 1, 96)
 	_rng.state = int(state.get("rng_state", spawn_seed))
 	for raw in raw_animals:
-		if not raw is Dictionary:
-			return false
 		var animal := ANIMAL_SCRIPT.new() as AnimalAgent
 		if not animal.restore_state(raw):
 			animal.free()
