@@ -326,14 +326,32 @@ func capture_state() -> Dictionary:
 		"last_damage_source": _last_damage_source
 	}
 
-func restore_state(state: Dictionary) -> bool:
+static func validate_state(state: Dictionary) -> bool:
 	var restored_species := String(state.get("species_id", ""))
 	var restored_position: Variant = state.get("position", null)
+	if String(state.get("animal_id", "")).is_empty():
+		return false
 	if not SPECIES_DATA.has(restored_species) or not restored_position is Vector3 or not restored_position.is_finite():
+		return false
+	var restored_sex := String(state.get("sex", "female"))
+	if restored_sex not in ["male", "female"]:
+		return false
+	var restored_life_state := int(state.get("life_state", 0))
+	if restored_life_state < LifeState.WILD or restored_life_state > LifeState.DEAD:
 		return false
 	for numeric_key in ["age_seconds", "health", "energy", "hunger", "domestication_progress", "gestation_remaining", "decision_timer"]:
 		if not is_finite(float(state.get(numeric_key, 0.0))):
 			return false
+	var direction_value: Variant = state.get("target_direction", restored_position.normalized())
+	if not direction_value is Vector3 or not direction_value.is_finite():
+		return false
+	return true
+
+func restore_state(state: Dictionary) -> bool:
+	if not validate_state(state):
+		return false
+	var restored_species := String(state.get("species_id", ""))
+	var restored_position: Vector3 = state.get("position")
 	animal_id = String(state.get("animal_id", ""))
 	species_id = restored_species
 	sex = "male" if String(state.get("sex", "female")) == "male" else "female"
