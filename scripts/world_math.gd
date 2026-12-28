@@ -86,6 +86,20 @@ func is_inside_cave_clearance(dir: Vector3) -> bool:
 func _island_radius(index: int) -> float:
 	return 0.082 + 0.012 * sin(float(index + 1) * 2.17)
 
+func get_land_region_center(region: int) -> Vector3:
+	if region == 0:
+		return MAIN_CENTER.normalized()
+	if region > 0 and region <= _island_dirs.size():
+		return _island_dirs[region - 1]
+	return Vector3.ZERO
+
+func get_land_region_angular_radius(region: int) -> float:
+	if region == 0:
+		return maxf(_main_edge_threshold + 0.04, 0.01)
+	if region > 0 and region <= _island_dirs.size():
+		return _island_radius(region - 1)
+	return 0.0
+
 func get_land_region(dir: Vector3) -> int:
 	var d := dir.normalized()
 	if _main_score(d) <= _main_edge_threshold:
