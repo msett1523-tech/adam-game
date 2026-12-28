@@ -76,7 +76,7 @@ func _discover_asset_folders() -> void:
 				_asset_paths.append(folder.path_join(file))
 			file = dir.get_next()
 		dir.list_dir_end()
-	print("Vegetation asset discovery: %d verified mesh candidates." % _asset_paths.size())
+	print("Vegetation asset discovery: %d asset file candidates." % _asset_paths.size())
 
 func _load_first_asset_mesh(folders: Array[String]) -> Mesh:
 	for folder in folders:
