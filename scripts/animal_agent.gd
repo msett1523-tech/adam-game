@@ -225,7 +225,7 @@ func _move_on_surface(delta: float) -> void:
 	var radius := WorldMath.get_surface_radius(next_direction)
 	if not is_finite(radius) or radius <= 0.0:
 		return
-	global_position = next_direction * (radius + 0.12)
+	global_position = next_direction * (radius - 0.08)
 	global_basis = WorldMath.get_alignment_basis(next_direction, _rng.randf_range(-0.08, 0.08))
 	energy = maxf(0.0, energy - speed * 0.0012 * delta)
 
