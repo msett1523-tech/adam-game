@@ -85,7 +85,7 @@ func _run() -> void:
 
 	# The actual interaction path consumes berries and domesticate a wild animal.
 	var adam_inventory := adam.get_node_or_null("Inventory")
-	adam_inventory.add_item("berries", 3)
+	adam_inventory.call("add_item", "berries", 3)
 	var rabbit_direction := _offset(direction, tangent, 2.0, radius)
 	var rabbit: AnimalAgent = system.call("_spawn_animal", "rabbit", "female", rabbit_direction, AnimalAgent.ADULT_AGE_SECONDS + 100.0)
 	_check(rabbit != null, "Wild rabbit spawns")
@@ -104,17 +104,21 @@ func _run() -> void:
 		male.feed()
 	var breeding_message := String(system.call("breed_nearest_pair"))
 	_check(female.pregnant and breeding_message.contains("expecting"), "Domesticated compatible pair can breed")
-	var before_birth := int(system.call("get_population_summary").total)
+	var summary_before: Dictionary = system.call("get_population_summary")
+	var before_birth := int(summary_before.get("total", 0))
 	female._process(AnimalAgent.GESTATION_SECONDS + 1.0)
-	var after_birth := int(system.call("get_population_summary").total)
+	var summary_after: Dictionary = system.call("get_population_summary")
+	var after_birth := int(summary_after.get("total", 0))
 	_check(not female.pregnant and after_birth == before_birth + 1, "Gestation produces a new offspring")
 
 	# Animal and inventory states are serializable for the later world checkpoint phase.
 	var animal_state: Dictionary = system.call("capture_state")
-	var population_before_restore := int(system.call("get_population_summary").total)
+	var summary_before_restore: Dictionary = system.call("get_population_summary")
+	var population_before_restore := int(summary_before_restore.get("total", 0))
 	_check(animal_state.has("animals") and animal_state.animals.size() == population_before_restore, "AnimalSystem captures every animal state")
 	_check(bool(system.call("restore_state", animal_state)), "AnimalSystem restores saved animal population")
-	_check(int(system.call("get_population_summary").total) == population_before_restore, "Animal population count survives restore")
+	var summary_after_restore: Dictionary = system.call("get_population_summary")
+	_check(int(summary_after_restore.get("total", 0)) == population_before_restore, "Animal population count survives restore")
 	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
 
 	if _failures > 0:
