@@ -22,6 +22,10 @@ func _run() -> void:
 		return
 
 	var main: Node = packed.instantiate()
+	var animal_system_for_test: Node3D = main.get_node_or_null("AnimalSystem")
+	if animal_system_for_test:
+		animal_system_for_test.visible = false
+		animal_system_for_test.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(main)
 	current_scene = main
 
