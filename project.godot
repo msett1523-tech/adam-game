@@ -15,6 +15,7 @@ config/features=PackedStringArray("4.3", "Mobile")
 SphericalGravity="*res://scripts/spherical_gravity.gd"
 WorldMath="*res://scripts/world_math.gd"
 VegetationExclusions="*res://scripts/vegetation_exclusions.gd"
+SimulationClock="*res://scripts/simulation_clock.gd"
 
 [display]
 
