@@ -231,7 +231,7 @@ func _move_on_surface(delta: float) -> void:
 	if not data.habitats.has(int(world_math.get_vegetation_biome(next_direction))):
 		_choose_wander_direction()
 		return
-	var radius := world_math.get_surface_radius(next_direction)
+	var radius: float = float(world_math.call("get_surface_radius", next_direction))
 	if not is_finite(radius) or radius <= 0.0:
 		return
 	global_position = next_direction * (radius - 0.08)
