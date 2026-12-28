@@ -3,6 +3,8 @@ extends Node
 ## Roads, trails, settlements and gameplay areas register zones here; no caller needs
 ## to duplicate spherical-distance math.
 
+signal zones_changed
+
 var _zones: Dictionary = {}
 
 func register_zone(zone_id: String, category: String, center_direction: Vector3, radius_m: float) -> bool:
@@ -22,16 +24,24 @@ func register_zone(zone_id: String, category: String, center_direction: Vector3,
 		"direction": center_direction.normalized(),
 		"radius_m": radius_m
 	}
+	zones_changed.emit()
 	return true
 
 func unregister_zone(zone_id: String) -> bool:
-	return _zones.erase(zone_id.strip_edges())
+	var removed: bool = _zones.erase(zone_id.strip_edges())
+	if removed:
+		zones_changed.emit()
+	return removed
 
 func clear_category(category: String) -> void:
 	var target := category.strip_edges().to_lower()
+	var changed := false
 	for zone_id in _zones.keys():
 		if String(_zones[zone_id].category) == target:
 			_zones.erase(zone_id)
+			changed = true
+	if changed:
+		zones_changed.emit()
 
 func is_excluded(direction: Vector3, margin_m: float = 0.0) -> bool:
 	if not direction.is_finite() or direction.length_squared() < 0.000001:
