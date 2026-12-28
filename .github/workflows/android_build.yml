@@ -2,7 +2,17 @@ name: Build ADAM Android APK
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "fix/phase-a-terrain-sot"]
+    paths:
+      - ".github/workflows/android_build.yml"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scripts/**"
+      - "scenes/**"
+      - "assets/**"
+      - "textures/**"
+      - "models/**"
+      - "fonts/**"
   workflow_dispatch:
 
 permissions:
@@ -84,9 +94,9 @@ jobs:
       - name: Import project and export Android APK
         shell: bash
         run: |
-          godot --headless --editor --quit || true
+          godot --headless --editor --path . --quit
           mkdir -p build
-          godot --headless --export-debug "Android" build/adam-stage1.apk
+          godot --headless --path . --export-debug "Android" build/adam-stage1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -94,3 +104,4 @@ jobs:
           name: adam-stage1-apk
           path: build/adam-stage1.apk
           if-no-files-found: error
+          retention-days: 7
