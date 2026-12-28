@@ -64,10 +64,14 @@ func _run() -> void:
 	await physics_frame
 	var system := AnimalSystem.new()
 	system.adam = adam
-	system.initial_population = 0
+	system.initial_population = 12
 	system.max_population = 24
+	system.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(system)
 	await process_frame
+	await process_frame
+	var initial_population: Dictionary = system.call("get_population_summary")
+	_check(int(initial_population.get("total", 0)) >= 8, "AnimalSystem seeds a viable wild population in suitable habitats")
 
 	# Hunting must kill a wild animal; a dead animal must yield usable resources once.
 	var deer: AnimalAgent = system.call("_spawn_animal", "deer", "male", direction, AnimalAgent.ADULT_AGE_SECONDS + 400.0)
