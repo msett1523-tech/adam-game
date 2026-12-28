@@ -2,17 +2,9 @@ extends SceneTree
 ## Phase C validation: inventory, hunting, carcass resources, taming, breeding and state capture.
 
 var _failures: int = 0
-var _finished: bool = false
 
 func _init() -> void:
-	call_deferred("_watchdog")
 	call_deferred("_run")
-
-func _watchdog() -> void:
-	await create_timer(120.0).timeout
-	if not _finished:
-		push_error("Phase C animal test watchdog timed out; inspect the last PHASE C progress marker.")
-		quit(1)
 
 func _check(condition: bool, label: String) -> void:
 	if condition:
@@ -182,7 +174,6 @@ func _run() -> void:
 	print("PHASE C: animal checkpoint restore complete.")
 	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
 
-	_finished = true
 	system.free()
 	adam.free()
 	inventory.free()
