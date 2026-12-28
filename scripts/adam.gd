@@ -119,7 +119,7 @@ func _place_on_surface() -> void:
 		velocity = Vector3.ZERO
 		return
 	global_position = target_pos
-	_align_to_surface(up, delta)
+	_align_to_surface(up)
 
 func _align_to_surface(up: Vector3, delta_override: float = -1.0) -> void:
 	var forward := -global_basis.z
@@ -202,7 +202,7 @@ func _on_simulation_tick(delta: float, _tick_index: int, _world_seconds: float) 
 			velocity = Vector3.ZERO
 			return
 		global_position = hold_pos
-		_align_to_surface(up)
+		_align_to_surface(up, delta)
 	velocity = Vector3.ZERO
 	if _manual_timer > 0.0:
 		_manual_timer -= delta
