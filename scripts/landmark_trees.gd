@@ -85,6 +85,8 @@ func _create_landmark(data: Dictionary, index: int) -> void:
 	tree_root.global_basis = WorldMath.get_alignment_basis(up, yaw)
 	tree_root.scale = Vector3.ONE * float(data.scale)
 	landmark_world_positions[String(data.id)] = tree_root.global_position
+	if VegetationExclusions != null:
+		VegetationExclusions.register_zone("landmark_%s" % String(data.id), "gameplay", direction, 14.0)
 
 	var height := float(data.height)
 	var trunk := MeshInstance3D.new()
