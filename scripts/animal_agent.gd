@@ -47,6 +47,7 @@ var _rng := RandomNumberGenerator.new()
 var _target_direction: Vector3 = Vector3.FORWARD
 var _decision_timer: float = 0.0
 var _visual_root: Node3D
+var _collar: MeshInstance3D
 var _body_material: StandardMaterial3D
 var _last_damage_source: Vector3 = Vector3.ZERO
 
@@ -312,7 +313,7 @@ func restore_state(state: Dictionary) -> bool:
 	animal_id = String(state.get("animal_id", ""))
 	species_id = restored_species
 	sex = "male" if String(state.get("sex", "female")) == "male" else "female"
-	life_state = clampi(int(state.get("life_state", 0)), 0, LifeState.DEAD) as LifeState
+	life_state = clampi(int(state.get("life_state", 0)), 0, LifeState.DEAD)
 	age_seconds = maxf(0.0, float(state.get("age_seconds", 0.0)))
 	health = clampf(float(state.get("health", 0.0)), 0.0, float(SPECIES_DATA[species_id].health))
 	energy = clampf(float(state.get("energy", 0.0)), 0.0, 100.0)
@@ -329,5 +330,23 @@ func restore_state(state: Dictionary) -> bool:
 	return true
 
 func _update_visual_state() -> void:
-	if _visual_root and life_state == LifeState.DOMESTICATED:
-		_visual_root.scale *= 1.0
+	if _visual_root == null:
+		return
+	if life_state == LifeState.DOMESTICATED and _collar == null:
+		_collar = MeshInstance3D.new()
+		_collar.name = "DomesticationCollar"
+		var collar_mesh := CylinderMesh.new()
+		collar_mesh.top_radius = 0.19
+		collar_mesh.bottom_radius = 0.19
+		collar_mesh.height = 0.07
+		collar_mesh.radial_segments = 10
+		_collar.mesh = collar_mesh
+		var collar_material := StandardMaterial3D.new()
+		collar_material.albedo_color = Color(0.72, 0.53, 0.18)
+		collar_material.metallic = 0.25
+		collar_material.roughness = 0.55
+		_collar.material_override = collar_material
+		_collar.position = Vector3(0.0, 1.02, -0.56)
+		_visual_root.add_child(_collar)
+	if _collar:
+		_collar.visible = life_state == LifeState.DOMESTICATED
