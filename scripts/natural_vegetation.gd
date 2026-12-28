@@ -122,6 +122,7 @@ func _make_forest_mesh() -> Mesh:
 	var leaves := StandardMaterial3D.new()
 	leaves.albedo_color = Color(0.17, 0.34, 0.11)
 	leaves.roughness = 0.92
+
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.16
 	trunk.bottom_radius = 0.30
@@ -134,35 +135,76 @@ func _make_forest_mesh() -> Mesh:
 	trunk_arrays[Mesh.ARRAY_VERTEX] = trunk_vertices
 	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trunk_arrays)
 	combined.surface_set_material(0, bark)
-	var crown := SphereMesh.new()
-	crown.radius = 1.0
-	crown.height = 2.25
-	crown.radial_segments = 9
-	crown.rings = 6
-	var crown_arrays := crown.get_mesh_arrays()
-	var crown_vertices: PackedVector3Array = crown_arrays[Mesh.ARRAY_VERTEX]
-	for i in range(crown_vertices.size()):
-		crown_vertices[i].y += 3.45
-	crown_arrays[Mesh.ARRAY_VERTEX] = crown_vertices
-	combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, crown_arrays)
-	combined.surface_set_material(1, leaves)
+
+	# Five overlapping, offset canopy lobes create an irregular broadleaf silhouette.
+	var offsets: Array[Vector3] = [
+		Vector3(0.0, 3.35, 0.0),
+		Vector3(-0.62, 3.12, 0.10),
+		Vector3(0.58, 3.28, 0.14),
+		Vector3(0.08, 3.18, -0.58),
+		Vector3(-0.08, 4.05, -0.05)
+	]
+	var scales: Array[Vector3] = [
+		Vector3(1.0, 1.0, 1.0),
+		Vector3(0.78, 0.76, 0.82),
+		Vector3(0.82, 0.82, 0.76),
+		Vector3(0.76, 0.72, 0.80),
+		Vector3(0.72, 0.76, 0.72)
+	]
+	for i in range(offsets.size()):
+		var crown := SphereMesh.new()
+		crown.radius = 1.0
+		crown.height = 2.0
+		crown.radial_segments = 8
+		crown.rings = 6
+		var arrays := crown.get_mesh_arrays()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for j in range(vertices.size()):
+			vertices[j] = Vector3(
+				vertices[j].x * scales[i].x,
+				vertices[j].y * scales[i].y,
+				vertices[j].z * scales[i].z
+			) + offsets[i]
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		var surface_index := combined.get_surface_count()
+		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		combined.surface_set_material(surface_index, leaves)
 	return combined
 
 func _make_bush_mesh() -> Mesh:
-	var root := ArrayMesh.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.72
-	sphere.height = 1.3
-	sphere.radial_segments = 8
-	sphere.rings = 5
+	var combined := ArrayMesh.new()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.19, 0.34, 0.12)
 	material.roughness = 0.95
-	sphere.material = material
-	var arrays := sphere.get_mesh_arrays()
-	root.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	root.surface_set_material(0, material)
-	return root
+	var offsets: Array[Vector3] = [
+		Vector3(0.0, 0.42, 0.0),
+		Vector3(-0.38, 0.30, 0.16),
+		Vector3(0.34, 0.32, -0.18)
+	]
+	var scales: Array[Vector3] = [
+		Vector3(1.0, 0.78, 0.92),
+		Vector3(0.78, 0.68, 0.78),
+		Vector3(0.74, 0.72, 0.82)
+	]
+	for i in range(offsets.size()):
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.68
+		sphere.height = 1.25
+		sphere.radial_segments = 8
+		sphere.rings = 5
+		var arrays := sphere.get_mesh_arrays()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for j in range(vertices.size()):
+			vertices[j] = Vector3(
+				vertices[j].x * scales[i].x,
+				vertices[j].y * scales[i].y,
+				vertices[j].z * scales[i].z
+			) + offsets[i]
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		var surface_index := combined.get_surface_count()
+		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		combined.surface_set_material(surface_index, material)
+	return combined
 
 func _make_grass_mesh() -> Mesh:
 	var st := SurfaceTool.new()
@@ -171,13 +213,20 @@ func _make_grass_mesh() -> Mesh:
 	mat.albedo_color = Color(0.37, 0.49, 0.16)
 	mat.roughness = 1.0
 	st.set_material(mat)
-	for blade in range(3):
-		var angle := float(blade) * TAU / 3.0
-		var side := Vector3(cos(angle), 0.0, sin(angle)) * 0.12
-		var tip := Vector3(cos(angle + 0.4), 0.55 + float(blade % 2) * 0.12, sin(angle + 0.4)) * 0.13
-		var base := Vector3.ZERO
-		st.add_vertex(base - side)
-		st.add_vertex(base + side)
+	for blade in range(7):
+		var angle := float(blade) * TAU / 7.0
+		var width := 0.075 + float(blade % 3) * 0.018
+		var side := Vector3(cos(angle), 0.0, sin(angle)) * width
+		var height := 0.42 + float((blade * 3) % 5) * 0.075
+		var bend := angle + 0.32
+		var tip := Vector3(cos(bend), height, sin(bend)) * (0.12 + float(blade % 2) * 0.035)
+		var left := -side
+		var right := side
+		st.add_vertex(left)
+		st.add_vertex(right)
+		st.add_vertex(tip)
+		st.add_vertex(right)
+		st.add_vertex(left)
 		st.add_vertex(tip)
 	st.generate_normals()
 	return st.commit()
