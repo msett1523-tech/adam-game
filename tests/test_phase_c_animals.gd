@@ -77,11 +77,15 @@ func _run() -> void:
 	print("PHASE C: lightweight owner and inventory added.")
 	var system := AnimalSystem.new()
 	system.adam = adam
-	system.initial_population = 0
+	system.initial_population = 6
 	system.max_population = 24
 	system.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(system)
 	print("PHASE C: AnimalSystem added.")
+	system.call("_spawn_initial_population")
+	var initial_population: Dictionary = system.call("get_population_summary")
+	_check(int(initial_population.get("total", 0)) >= 4, "AnimalSystem creates a viable population using batched habitat sampling")
+	system.initial_population = 0
 	var sampled_animal_habitat: Vector3 = system.call("_sample_spawn_direction", "deer")
 	_check(sampled_animal_habitat.length_squared() > 0.5, "AnimalSystem finds valid species-specific habitat for spawning")
 	print("PHASE C: inventory and habitat checks complete.")
