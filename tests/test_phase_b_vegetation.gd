@@ -17,7 +17,7 @@ func _offset(center: Vector3, tangent: Vector3, distance_m: float, radius: float
 	var angle := distance_m / radius
 	return (center.normalized() * cos(angle) + tangent.normalized() * sin(angle)).normalized()
 
-func _find_lowland(world_math: Node) -> Vector3:
+func _find_vegetated_land(world_math: Node) -> Vector3:
 	const samples := 12000
 	var golden_angle := PI * (3.0 - sqrt(5.0))
 	for i in range(samples):
@@ -38,13 +38,13 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var center := _find_lowland(world_math)
+	var center := _find_vegetated_land(world_math)
 	var radius := float(world_math.get("PLANET_RADIUS"))
 	var biome := int(world_math.call("get_vegetation_biome", center))
 	var moisture := float(world_math.call("get_moisture", center))
 	_check(center.length_squared() > 0.99 and biome >= 1 and biome <= 5, "Main continent has a valid vegetation biome sample")
 	_check(moisture >= 0.0 and moisture <= 1.0, "Terrain moisture remains normalized")
-	_check(bool(world_math.call("is_vegetation_suitable", center)), "Main continent center is vegetation-suitable")
+	_check(bool(world_math.call("is_vegetation_suitable", center)), "Sampled main-continent candidate is vegetation-suitable")
 
 	var ocean := Vector3(0.0, -0.35, -0.94).normalized()
 	_check(int(world_math.call("get_vegetation_biome", ocean)) == 0, "Ocean is classified as non-vegetated")
@@ -76,6 +76,13 @@ func _run() -> void:
 	root.add_child(vegetation)
 	await process_frame
 	_check(int(vegetation.call("get_quality_target_total", 2)) == 100000, "HIGH quality target is exactly 100,000 vegetation instances")
+	var zone_callback := Callable(vegetation, "_on_exclusion_zones_changed")
+	_check(exclusions.zones_changed.is_connected(zone_callback), "Vegetation rebuilds when new exclusion zones are registered")
+	var tint_rng := RandomNumberGenerator.new()
+	tint_rng.seed = 90210
+	var beach_tint: Color = vegetation.call("_biome_instance_tint", "grass", 1, tint_rng)
+	var grassland_tint: Color = vegetation.call("_biome_instance_tint", "grass", 2, tint_rng)
+	_check(not beach_tint.is_equal_approx(grassland_tint), "Beach and grassland vegetation receive different color palettes")
 
 	var empty_reserved: Array[Dictionary] = []
 	var rng_a := RandomNumberGenerator.new()
@@ -125,6 +132,8 @@ func _run() -> void:
 	await vegetation.call("_rebuild_for_quality", 2)
 	var generated_total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
 	_check(bool(vegetation.get("generation_complete")) and generated_total == 100000, "HIGH quality generation completes exactly 100,000 vegetation instances")
+	var grass_multimesh := vegetation.get("_grass_instance") as MultiMeshInstance3D
+	_check(grass_multimesh != null and grass_multimesh.multimesh != null and grass_multimesh.multimesh.use_colors, "Biome-specific instance colors are enabled in the rendered MultiMesh")
 
 	vegetation.queue_free()
 	await process_frame
