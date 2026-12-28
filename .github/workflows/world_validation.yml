@@ -48,10 +48,19 @@ jobs:
             exit 1
           fi
 
-      - name: Upload runtime validation log
+      - name: Run dedicated Phase A terrain tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/test_phase_a_terrain.gd 2>&1 | tee phase-a-terrain-tests.log
+          grep -F "ALL PHASE A CHECKS PASSED." phase-a-terrain-tests.log
+
+      - name: Upload runtime and Phase A test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: adam-world-runtime-validation
-          path: world-validation.log
+          name: adam-world-runtime-and-phase-a-validation
+          path: |
+            world-validation.log
+            phase-a-terrain-tests.log
           if-no-files-found: ignore
