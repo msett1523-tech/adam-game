@@ -30,6 +30,7 @@ var bush_instance_count: int = 0
 var grass_instance_count: int = 0
 var generation_complete: bool = false
 var _generation_token: int = 0
+var _exclusion_refresh_queued: bool = false
 var _asset_paths: Array[String] = []
 
 func _ready() -> void:
@@ -59,6 +60,8 @@ func _ready() -> void:
 		planet.quality_changed.connect(_on_quality_changed)
 	if adam and adam.global_position.length_squared() > 1.0:
 		VegetationExclusions.register_zone("adam_initial_spawn", "gameplay", adam.global_position.normalized(), 18.0)
+	if VegetationExclusions.has_signal("zones_changed"):
+		VegetationExclusions.zones_changed.connect(_on_exclusion_zones_changed)
 	call_deferred("_apply_current_quality")
 
 func _discover_asset_folders() -> void:
@@ -178,6 +181,20 @@ func _make_grass_mesh() -> Mesh:
 		st.add_vertex(tip)
 	st.generate_normals()
 	return st.commit()
+
+func _on_exclusion_zones_changed() -> void:
+	if _last_quality < 0 or _exclusion_refresh_queued:
+		return
+	_exclusion_refresh_queued = true
+	call_deferred("_refresh_for_exclusion_changes")
+
+func _refresh_for_exclusion_changes() -> void:
+	_exclusion_refresh_queued = false
+	if not is_inside_tree() or _last_quality < 0:
+		return
+	var quality := _last_quality
+	_last_quality = -1
+	_rebuild_for_quality(quality)
 
 func _on_quality_changed(preset_name: String) -> void:
 	var q := 1
