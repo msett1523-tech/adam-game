@@ -61,6 +61,7 @@ func _run() -> void:
 	if direction.length_squared() < 0.5:
 		quit(1)
 		return
+	print("PHASE C: suitable land sample found.")
 	var radius := float(world_math.get("PLANET_RADIUS"))
 	var reference := Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT
 	var tangent := direction.cross(reference).normalized()
@@ -70,13 +71,16 @@ func _run() -> void:
 	var adam: CharacterBody3D = adam_scene.instantiate()
 	adam.position = direction * (float(world_math.call("get_surface_radius", direction)) + 100.0)
 	root.add_child(adam)
+	print("PHASE C: Adam added; waiting for physics frame.")
 	await physics_frame
+	print("PHASE C: Adam physics frame completed.")
 	var system := AnimalSystem.new()
 	system.adam = adam
 	system.initial_population = 0
 	system.max_population = 24
 	system.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(system)
+	print("PHASE C: AnimalSystem added.")
 	await process_frame
 	var sampled_animal_habitat: Vector3 = system.call("_sample_spawn_direction", "deer")
 	_check(sampled_animal_habitat.length_squared() > 0.5, "AnimalSystem finds valid species-specific habitat for spawning")
