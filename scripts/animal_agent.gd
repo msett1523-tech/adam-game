@@ -158,7 +158,6 @@ func _add_capsule(label: String, position: Vector3, radius: float, height: float
 	node.mesh = mesh
 	node.material_override = material
 	node.position = position
-	node.rotation.x = PI * 0.5
 	_visual_root.add_child(node)
 
 func _choose_behavior() -> void:
