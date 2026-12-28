@@ -174,6 +174,11 @@ func _add_capsule(label: String, position: Vector3, radius: float, height: float
 	_visual_root.add_child(node)
 
 func _choose_behavior() -> void:
+	var current_direction := global_position.normalized()
+	if hunger < 65.0 and WorldMath.is_vegetation_suitable(current_direction):
+		hunger = minf(100.0, hunger + 20.0)
+		energy = minf(100.0, energy + 12.0)
+		return
 	if owner_adam == null or not is_instance_valid(owner_adam):
 		_choose_wander_direction()
 		return
