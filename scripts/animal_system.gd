@@ -33,8 +33,12 @@ func _spawn_initial_population() -> void:
 		var sex := "male" if i % 2 == 0 else "female"
 		_spawn_animal(species, sex, direction, AnimalAgent.ADULT_AGE_SECONDS + _rng.randf_range(0.0, 900.0))
 
+func _get_world_math() -> Node:
+	return get_node_or_null("/root/WorldMath")
+
 func _sample_spawn_direction(species: String) -> Vector3:
-	if adam == null:
+	var world_math := _get_world_math()
+	if world_math == null or adam == null:
 		return Vector3.ZERO
 	var origin := adam.global_position.normalized()
 	var reference := Vector3.UP if absf(origin.y) < 0.9 else Vector3.RIGHT
@@ -46,15 +50,15 @@ func _sample_spawn_direction(species: String) -> Vector3:
 		var azimuth := _rng.randf_range(0.0, TAU)
 		var tangent := tangent_a * cos(azimuth) + tangent_b * sin(azimuth)
 		var direction := (origin * cos(angle) + tangent * sin(angle)).normalized()
-		if WorldMath.get_land_region(direction) < 0 or WorldMath.is_inside_cave_clearance(direction):
+		if world_math.get_land_region(direction) < 0 or world_math.is_inside_cave_clearance(direction):
 			continue
-		if not allowed.has(int(WorldMath.get_vegetation_biome(direction))):
+		if not allowed.has(int(world_math.get_vegetation_biome(direction))):
 			continue
-		if WorldMath.get_elevation(direction) <= 0.0:
+		if world_math.get_elevation(direction) <= 0.0:
 			continue
 		var crowded := false
 		for animal in _animals:
-			if is_instance_valid(animal) and animal.is_alive() and animal.global_position.normalized().angle_to(direction) * WorldMath.PLANET_RADIUS < 12.0:
+			if is_instance_valid(animal) and animal.is_alive() and animal.global_position.normalized().angle_to(direction) * float(world_math.get("PLANET_RADIUS")) < 12.0:
 				crowded = true
 				break
 		if crowded:
@@ -63,9 +67,10 @@ func _sample_spawn_direction(species: String) -> Vector3:
 	return Vector3.ZERO
 
 func _spawn_animal(species: String, sex: String, direction: Vector3, age_seconds: float) -> AnimalAgent:
-	if _animals.size() >= max_population or direction.length_squared() < 0.5:
+	var world_math := _get_world_math()
+	if world_math == null or _animals.size() >= max_population or direction.length_squared() < 0.5:
 		return null
-	var radius := WorldMath.get_surface_radius(direction)
+	var radius := world_math.get_surface_radius(direction)
 	if not is_finite(radius) or radius <= 0.0:
 		return null
 	_spawn_counter += 1
@@ -197,13 +202,14 @@ func _on_animal_died(id: String) -> void:
 	print("Animal died: %s. Carcass resources remain harvestable." % id)
 
 func _on_offspring_ready(species: String, direction: Vector3, parent_id: String) -> void:
-	if _animals.size() >= max_population:
+	var world_math := _get_world_math()
+	if world_math == null or _animals.size() >= max_population:
 		print("Birth deferred: animal population cap reached.")
 		return
 	var sex := "male" if _rng.randf() < 0.5 else "female"
 	var spawn_direction := direction
-	var radius := WorldMath.get_surface_radius(spawn_direction)
-	if WorldMath.get_land_region(spawn_direction) < 0 or not is_finite(radius) or radius <= 0.0:
+	var radius := world_math.get_surface_radius(spawn_direction)
+	if world_math.get_land_region(spawn_direction) < 0 or not is_finite(radius) or radius <= 0.0:
 		spawn_direction = _sample_spawn_direction(species)
 	if spawn_direction.length_squared() > 0.5:
 		var baby := _spawn_animal(species, sex, spawn_direction, 0.0)
