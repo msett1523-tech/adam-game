@@ -243,11 +243,7 @@ func restore_state(state: Dictionary) -> bool:
 	if not raw_animals is Array:
 		return false
 	for raw in raw_animals:
-		if not raw is Dictionary:
-			return false
-		var species := String(raw.get("species_id", ""))
-		var position: Variant = raw.get("position", null)
-		if not AnimalAgent.SPECIES_DATA.has(species) or not position is Vector3 or not position.is_finite():
+		if not raw is Dictionary or not AnimalAgent.validate_state(raw):
 			return false
 	for animal in _animals:
 		if is_instance_valid(animal):
