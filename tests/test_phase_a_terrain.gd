@@ -127,7 +127,7 @@ func _run_all() -> void:
 	else:
 		adam_node.call("set_intent", "Walking", (start_dir + uphill_tan * 0.35).normalized(), true)
 	var max_move_err: float = 0.0
-	for _f in range(15):
+	for _f in range(90):
 		await physics_frame
 		var dest_dir: Vector3 = adam_node.call("get_surface_direction")
 		var exp_r: float = float(wm.call("get_surface_radius", dest_dir))
@@ -135,7 +135,8 @@ func _run_all() -> void:
 	var end_dir: Vector3 = adam_node.call("get_surface_direction")
 	var end_elev: float = float(wm.call("get_elevation", end_dir))
 	var delta_elev: float = absf(end_elev - start_elev)
-	_check(start_dir.angle_to(end_dir) > 0.0001, "Adam moved along real physics frames")
+	var moved_distance: float = _geo_dist(start_dir, end_dir, R)
+	_check(moved_distance > 5.0, "Adam moved > 5m along real physics frames", "(distance=%.4fm)" % moved_distance)
 	_check(delta_elev > 0.25, "Adam traversed measurable elevation gradient > 0.25m", "(delta=%.4fm from %.3fm to %.3fm)" % [delta_elev, start_elev, end_elev])
 	_check(max_move_err <= 0.05, "Adam destination-radius grounding <= 0.05m every frame", "(max_err=%.4f)" % max_move_err)
 
