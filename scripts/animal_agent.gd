@@ -45,6 +45,7 @@ var gestation_remaining: float = 0.0
 var harvested: bool = false
 
 var _rng := RandomNumberGenerator.new()
+var _world_math: Node
 var _target_direction: Vector3 = Vector3.FORWARD
 var _decision_timer: float = 0.0
 var _visual_root: Node3D
@@ -173,7 +174,9 @@ func _add_capsule(label: String, position: Vector3, radius: float, height: float
 	_visual_root.add_child(node)
 
 func _get_world_math() -> Node:
-	return get_node_or_null("/root/WorldMath")
+	if _world_math == null or not is_instance_valid(_world_math):
+		_world_math = get_node_or_null("/root/WorldMath")
+	return _world_math
 
 func _choose_behavior() -> void:
 	var current_direction := global_position.normalized()
