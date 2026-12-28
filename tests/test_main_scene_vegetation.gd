@@ -52,6 +52,7 @@ func _run() -> void:
 	_check(exclusions != null and int(exclusions.call("get_zone_count")) >= 10, "Landmarks and gameplay objects register vegetation exclusions")
 	var animal_system: Node = main.get_node_or_null("AnimalSystem")
 	var animal_summary: Dictionary = animal_system.call("get_population_summary") if animal_system else {}
+	print("Main scene initial animal population: %d" % int(animal_summary.get("total", 0)))
 	_check(animal_system != null and int(animal_summary.get("total", 0)) >= 8, "Actual main scene spawns a viable wild animal population")
 
 	main.queue_free()
