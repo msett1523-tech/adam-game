@@ -49,7 +49,7 @@ func _sample_spawn_direction(species: String) -> Vector3:
 		var direction := (origin * cos(angle) + tangent * sin(angle)).normalized()
 		if WorldMath.get_land_region(direction) < 0 or WorldMath.is_inside_cave_clearance(direction):
 			continue
-		if int(WorldMath.get_vegetation_biome(direction)) not in allowed:
+		if not allowed.has(int(WorldMath.get_vegetation_biome(direction))):
 			continue
 		if WorldMath.get_elevation(direction) <= 0.0:
 			continue
@@ -204,7 +204,7 @@ func _on_offspring_ready(species: String, direction: Vector3, parent_id: String)
 	var sex := "male" if _rng.randf() < 0.5 else "female"
 	var spawn_direction := direction
 	var radius := WorldMath.get_surface_radius(spawn_direction)
-	if WorldMath.get_land_region(spawn_direction) < 0 or radius <= 0.0:
+	if WorldMath.get_land_region(spawn_direction) < 0 or not is_finite(radius) or radius <= 0.0:
 		spawn_direction = _sample_spawn_direction(species)
 	if spawn_direction.length_squared() > 0.5:
 		var baby := _spawn_animal(species, sex, spawn_direction, 0.0)
@@ -249,9 +249,6 @@ func restore_state(state: Dictionary) -> bool:
 	for raw in raw_animals:
 		if not raw is Dictionary:
 			return false
-		var species := String(raw.get("species_id", ""))
-		var sex := String(raw.get("sex", "female"))
-		var direction: Vector3 = raw.get("position", Vector3.ZERO).normalized()
 		var animal := ANIMAL_SCRIPT.new() as AnimalAgent
 		if not animal.restore_state(raw):
 			animal.free()
