@@ -259,7 +259,7 @@ func restore_state(state: Dictionary) -> bool:
 	max_population = clampi(int(state.get("max_population", max_population)), 1, 96)
 	_rng.state = int(state.get("rng_state", spawn_seed))
 	for raw in raw_animals:
-		var animal := ANIMAL_SCRIPT.new() as AnimalAgent
+		var animal := AnimalAgent.new()
 		if not animal.restore_state(raw):
 			animal.free()
 			return false
