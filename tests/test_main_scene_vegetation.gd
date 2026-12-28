@@ -54,6 +54,7 @@ func _run() -> void:
 	var animal_summary: Dictionary = animal_system.call("get_population_summary") if animal_system else {}
 	print("Main scene initial animal population: %d" % int(animal_summary.get("total", 0)))
 	_check(animal_system != null and int(animal_summary.get("total", 0)) >= 8, "Actual main scene spawns a viable wild animal population")
+	print("Main scene animal population batch validated.")
 
 	main.queue_free()
 	current_scene = null
