@@ -77,7 +77,7 @@ func _run() -> void:
 	await process_frame
 	_check(int(vegetation.call("get_quality_target_total", 2)) == 100000, "HIGH quality target is exactly 100,000 vegetation instances")
 	var zone_callback := Callable(vegetation, "_on_exclusion_zones_changed")
-	_check(exclusions.zones_changed.is_connected(zone_callback), "Vegetation rebuilds when new exclusion zones are registered")
+	_check(exclusions.is_connected("zones_changed", zone_callback), "Vegetation rebuilds when new exclusion zones are registered")
 	var tint_rng := RandomNumberGenerator.new()
 	tint_rng.seed = 90210
 	var beach_tint: Color = vegetation.call("_biome_instance_tint", "grass", 1, tint_rng)
