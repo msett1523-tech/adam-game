@@ -140,8 +140,11 @@ func _run_all() -> void:
 	_check(delta_elev > 0.25, "Adam traversed measurable elevation gradient > 0.25m", "(delta=%.4fm from %.3fm to %.3fm)" % [delta_elev, start_elev, end_elev])
 	_check(max_move_err <= 0.05, "Adam destination-radius grounding <= 0.05m every frame", "(max_err=%.4f)" % max_move_err)
 
-	adam_node.free()
-	planet_node.free()
+	# Defer MeshInstance3D teardown until the frame boundary. Godot 4.3's
+	# headless Dummy RenderingServer has a known mesh-destruction issue (upstream #86806).
+	adam_node.queue_free()
+	planet_node.queue_free()
+	await process_frame
 
 	# 8. Isolated uncalibrated guard test (does NOT mutate /root/WorldMath)
 	var guard_adam: CharacterBody3D = adam_scene.instantiate()
@@ -152,8 +155,9 @@ func _run_all() -> void:
 	root.add_child(guard_adam)
 	await physics_frame
 	_check(guard_adam.global_position.is_equal_approx(fixed_pos) and not bool(guard_adam.get("moving")), "Uncalibrated guard halts Adam without flat-radius fallback")
-	guard_adam.free()
+	guard_adam.queue_free()
 	stub.free()
+	await process_frame
 
 	# 9. Isolated non-finite (INF) radius guard test on Adam
 	var inf_adam: CharacterBody3D = adam_scene.instantiate()
@@ -167,8 +171,9 @@ func _run_all() -> void:
 	root.add_child(inf_adam)
 	await physics_frame
 	_check(inf_adam.global_position.is_finite() and inf_adam.global_position.is_equal_approx(fixed_pos) and not bool(inf_adam.get("moving")), "INF radius guard rejects non-finite radius safely")
-	inf_adam.free()
+	inf_adam.queue_free()
 	inf_stub.free()
+	await process_frame
 
 	if _failures > 0:
 		push_error("Phase A validation FAILED (%d failures)." % _failures)
