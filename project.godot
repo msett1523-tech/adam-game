@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="ADAM"
-config/description="Offline God-Sandbox for Android - Stage 1: Spherical Planet + God Camera"
+config/description="Offline God-Sandbox for Android - Stage 1: Spherical Planet + Camera"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 
@@ -14,6 +14,7 @@ config/features=PackedStringArray("4.3", "Mobile")
 
 SphericalGravity="*res://scripts/spherical_gravity.gd"
 WorldMath="*res://scripts/world_math.gd"
+VegetationExclusions="*res://scripts/vegetation_exclusions.gd"
 
 [display]
 
