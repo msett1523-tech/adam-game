@@ -114,6 +114,12 @@ func _run() -> void:
 	var summary_after: Dictionary = system.call("get_population_summary")
 	var after_birth := int(summary_after.get("total", 0))
 	_check(not female.pregnant and after_birth == before_birth + 1, "Gestation produces a new offspring")
+	var animals_after_birth: Array = system.call("get_animals")
+	var baby: AnimalAgent = animals_after_birth[animals_after_birth.size() - 1]
+	_check(not baby.is_adult() and baby.get_growth_factor() < 1.0, "Newborn animal starts as a visibly smaller juvenile")
+	baby.age_seconds = AnimalAgent.ADULT_AGE_SECONDS - 1.0
+	baby._process(2.0)
+	_check(baby.is_adult() and is_equal_approx(baby.get_growth_factor(), 1.0), "Juvenile grows into adult size over simulation time")
 
 	# Animal and inventory states are serializable for the later world checkpoint phase.
 	var animal_state: Dictionary = system.call("capture_state")
