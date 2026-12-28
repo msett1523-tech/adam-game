@@ -78,6 +78,7 @@ func _process(delta: float) -> void:
 	if life_state == LifeState.DEAD:
 		return
 	age_seconds += delta
+	_update_growth_scale()
 	var data: Dictionary = SPECIES_DATA[species_id]
 	hunger = clampf(hunger - float(data.hunger_rate) * delta, 0.0, 100.0)
 	if hunger < 20.0:
@@ -136,7 +137,14 @@ func _build_visual() -> void:
 		tusk_material.roughness = 0.55
 		_add_sphere("TuskLeft", Vector3(-0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), tusk_material)
 		_add_sphere("TuskRight", Vector3(0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), tusk_material)
-	_visual_root.scale = Vector3.ONE * scale_value
+	_update_growth_scale()
+
+func get_growth_factor() -> float:
+	return clampf(0.35 + 0.65 * age_seconds / ADULT_AGE_SECONDS, 0.35, 1.0)
+
+func _update_growth_scale() -> void:
+	if _visual_root:
+		_visual_root.scale = Vector3.ONE * float(SPECIES_DATA[species_id].size) * get_growth_factor()
 
 func _add_sphere(label: String, position: Vector3, scale_value: Vector3, material: Material) -> void:
 	var node := MeshInstance3D.new()
