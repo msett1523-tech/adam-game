@@ -27,6 +27,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: adam-phase-a-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   phase-a-terrain-tests:
     runs-on: ubuntu-latest
