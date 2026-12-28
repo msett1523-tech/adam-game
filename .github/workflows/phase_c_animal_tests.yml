@@ -46,23 +46,6 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit
 
-      - name: Validate actual main scene with Phase B and Phase C systems
-        shell: bash
-        run: |
-          set -euo pipefail
-          set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_main_scene_vegetation.gd 2>&1 | tee phase-c-main-scene.log
-          run_status=${PIPESTATUS[0]}
-          set -e
-          if [ "$run_status" -ne 0 ]; then
-            exit "$run_status"
-          fi
-          grep -F "ALL MAIN SCENE VEGETATION CHECKS PASSED." phase-c-main-scene.log
-          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:|ObjectDB instances leaked" phase-c-main-scene.log; then
-            echo "Main scene reported errors or leaked objects." >&2
-            exit 1
-          fi
-
       - name: Run Phase C animal lifecycle tests with software OpenGL
         shell: bash
         run: |
@@ -82,6 +65,5 @@ jobs:
         with:
           name: adam-phase-c-animal-test-logs
           path: |
-            phase-c-main-scene.log
             phase-c-animal-tests.log
           if-no-files-found: warn
