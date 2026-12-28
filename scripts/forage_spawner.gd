@@ -45,6 +45,7 @@ func _spawn_plants() -> void:
 		plant.global_basis = WorldMath.get_alignment_basis(up, rng.randf_range(0.0, TAU))
 		_plants.append(plant)
 		accepted_dirs.append(direction)
+		VegetationExclusions.register_zone("forage_%02d" % _plants.size(), "gameplay", direction, 3.0)
 
 func find_nearest_resource(from_position: Vector3) -> Node3D:
 	var nearest: Node3D
