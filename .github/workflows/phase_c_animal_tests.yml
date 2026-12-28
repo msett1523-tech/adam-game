@@ -1,0 +1,87 @@
+name: ADAM Phase C animal and resource validation
+
+on:
+  push:
+    branches: ["fix/phase-a-terrain-sot"]
+    paths:
+      - ".github/workflows/phase_c_animal_tests.yml"
+      - "scripts/animal_*.gd"
+      - "scripts/adam_inventory.gd"
+      - "scripts/adam.gd"
+      - "scripts/adam_brain.gd"
+      - "scripts/adam_needs.gd"
+      - "scripts/hud.gd"
+      - "scenes/adam.tscn"
+      - "scenes/main.tscn"
+      - "tests/test_phase_c_animals.gd"
+      - "tests/test_main_scene_vegetation.gd"
+      - "project.godot"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phase-c-animal-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot and software-rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip xvfb libgl1-mesa-dri libglx-mesa0
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+
+      - name: Validate actual main scene with Phase B and Phase C systems
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_main_scene_vegetation.gd 2>&1 | tee phase-c-main-scene.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          grep -F "ALL MAIN SCENE VEGETATION CHECKS PASSED." phase-c-main-scene.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:|ObjectDB instances leaked" phase-c-main-scene.log; then
+            echo "Main scene reported errors or leaked objects." >&2
+            exit 1
+          fi
+
+      - name: Run Phase C animal lifecycle tests with software OpenGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_phase_c_animals.gd 2>&1 | tee phase-c-animal-tests.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          grep -F "ALL PHASE C ANIMAL CHECKS PASSED." phase-c-animal-tests.log
+
+      - name: Upload Phase C logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adam-phase-c-animal-test-logs
+          path: |
+            phase-c-main-scene.log
+            phase-c-animal-tests.log
+          if-no-files-found: warn
