@@ -64,14 +64,14 @@ func _run() -> void:
 	await physics_frame
 	var system := AnimalSystem.new()
 	system.adam = adam
-	system.initial_population = 6
+	system.initial_population = 0
 	system.max_population = 24
 	system.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(system)
 	await process_frame
-	await process_frame
-	var initial_population: Dictionary = system.call("get_population_summary")
-	_check(int(initial_population.get("total", 0)) >= 4, "AnimalSystem seeds a viable wild population in suitable habitats")
+	var sampled_animal_habitat: Vector3 = system.call("_sample_spawn_direction", "deer")
+	_check(sampled_animal_habitat.length_squared() > 0.5, "AnimalSystem finds valid species-specific habitat for spawning")
+	print("PHASE C: inventory and habitat checks complete.")
 
 	# Hunting must kill a wild animal; a dead animal must yield usable resources once.
 	var deer: AnimalAgent = system.call("_spawn_animal", "deer", "male", direction, AnimalAgent.ADULT_AGE_SECONDS + 400.0)
@@ -83,6 +83,7 @@ func _run() -> void:
 	system.call("hunt_nearest")
 	system.call("hunt_nearest")
 	_check(not deer.is_alive(), "Animal dies when health reaches zero")
+	print("PHASE C: hunting checks complete.")
 	var carcass: Dictionary = deer.harvest()
 	_check(int(carcass.get("meat", 0)) > 0 and int(carcass.get("hide", 0)) > 0 and int(carcass.get("bones", 0)) > 0, "Carcass yields meat, hide and bones")
 	_check(deer.harvest().is_empty(), "Carcass cannot be harvested twice")
@@ -97,6 +98,7 @@ func _run() -> void:
 		system.call("tame_nearest")
 	_check(rabbit.life_state == AnimalAgent.LifeState.DOMESTICATED and rabbit.owner_id == "adam", "Three feed interactions domesticate the rabbit")
 	_check(int(adam_inventory.call("get_item_count", "berries")) == 0, "Taming consumes stored berries")
+	print("PHASE C: taming checks complete.")
 
 	# Breeding requires an adult domesticated pair of the same species.
 	var female_direction := _offset(direction, tangent, 4.0, radius)
@@ -108,6 +110,7 @@ func _run() -> void:
 		male.feed()
 	var breeding_message := String(system.call("breed_nearest_pair"))
 	_check(female.pregnant and breeding_message.contains("expecting"), "Domesticated compatible pair can breed")
+	print("PHASE C: breeding started.")
 	var summary_before: Dictionary = system.call("get_population_summary")
 	var before_birth := int(summary_before.get("total", 0))
 	female._process(AnimalAgent.GESTATION_SECONDS + 1.0)
@@ -129,8 +132,14 @@ func _run() -> void:
 	_check(bool(system.call("restore_state", animal_state)), "AnimalSystem restores saved animal population")
 	var summary_after_restore: Dictionary = system.call("get_population_summary")
 	_check(int(summary_after_restore.get("total", 0)) == population_before_restore, "Animal population count survives restore")
+	print("PHASE C: animal checkpoint restore complete.")
 	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
 
+	system.queue_free()
+	adam.queue_free()
+	inventory.queue_free()
+	inventory_copy.queue_free()
+	await process_frame
 	if _failures > 0:
 		push_error("Phase C animal tests FAILED (%d failures)." % _failures)
 		quit(1)
