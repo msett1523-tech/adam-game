@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/adam.gd" id="1_adam"]
 [ext_resource type="Script" path="res://scripts/adam_needs.gd" id="2_needs"]
 [ext_resource type="Script" path="res://scripts/adam_brain.gd" id="3_brain"]
+[ext_resource type="Script" path="res://scripts/adam_inventory.gd" id="4_inventory"]
 
 [node name="Adam" type="CharacterBody3D"]
 script = ExtResource("1_adam")
@@ -12,3 +13,6 @@ script = ExtResource("2_needs")
 
 [node name="Brain" type="Node" parent="."]
 script = ExtResource("3_brain")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("4_inventory")
