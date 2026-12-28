@@ -172,9 +172,13 @@ func _add_capsule(label: String, position: Vector3, radius: float, height: float
 	node.position = position
 	_visual_root.add_child(node)
 
+func _get_world_math() -> Node:
+	return get_node_or_null("/root/WorldMath")
+
 func _choose_behavior() -> void:
 	var current_direction := global_position.normalized()
-	if hunger < 65.0 and WorldMath.is_vegetation_suitable(current_direction):
+	var world_math := _get_world_math()
+	if hunger < 65.0 and world_math and world_math.is_vegetation_suitable(current_direction):
 		hunger = minf(100.0, hunger + 20.0)
 		energy = minf(100.0, energy + 12.0)
 		return
@@ -204,6 +208,9 @@ func _choose_wander_direction() -> void:
 	_target_direction = (up + tangent * _rng.randf_range(0.12, 0.38)).normalized()
 
 func _move_on_surface(delta: float) -> void:
+	var world_math := _get_world_math()
+	if world_math == null:
+		return
 	var up := global_position.normalized()
 	var tangent := _target_direction.slide(up).normalized()
 	if tangent.length_squared() < 0.0001:
@@ -215,17 +222,17 @@ func _move_on_surface(delta: float) -> void:
 	if life_state == LifeState.DOMESTICATED and owner_adam and global_position.distance_to(owner_adam.global_position) > 14.0:
 		speed *= 1.15
 	var next_direction := (global_position + tangent * speed * delta).normalized()
-	if WorldMath.get_land_region(next_direction) < 0 or WorldMath.is_inside_cave_clearance(next_direction):
+	if world_math.get_land_region(next_direction) < 0 or world_math.is_inside_cave_clearance(next_direction):
 		_choose_wander_direction()
 		return
-	if not data.habitats.has(int(WorldMath.get_vegetation_biome(next_direction))):
+	if not data.habitats.has(int(world_math.get_vegetation_biome(next_direction))):
 		_choose_wander_direction()
 		return
-	var radius := WorldMath.get_surface_radius(next_direction)
+	var radius := world_math.get_surface_radius(next_direction)
 	if not is_finite(radius) or radius <= 0.0:
 		return
 	global_position = next_direction * (radius - 0.08)
-	global_basis = WorldMath.get_alignment_basis(next_direction, _rng.randf_range(-0.08, 0.08))
+	global_basis = world_math.get_alignment_basis(next_direction, _rng.randf_range(-0.08, 0.08))
 	energy = maxf(0.0, energy - speed * 0.0012 * delta)
 
 func take_damage(amount: float, source_position: Vector3 = Vector3.ZERO) -> bool:
