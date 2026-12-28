@@ -334,7 +334,7 @@ static func validate_state(state: Dictionary) -> bool:
 	if not SPECIES_DATA.has(restored_species) or not restored_position is Vector3 or not restored_position.is_finite():
 		return false
 	var restored_sex := String(state.get("sex", "female"))
-	if restored_sex not in ["male", "female"]:
+	if restored_sex != "male" and restored_sex != "female":
 		return false
 	var restored_life_state := int(state.get("life_state", 0))
 	if restored_life_state < LifeState.WILD or restored_life_state > LifeState.DEAD:
