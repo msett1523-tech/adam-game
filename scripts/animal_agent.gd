@@ -106,7 +106,6 @@ func _build_visual() -> void:
 	_visual_root.name = "AnimalVisual"
 	add_child(_visual_root)
 	var data: Dictionary = SPECIES_DATA[species_id]
-	var scale_value := float(data.size)
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = data.color
 	_body_material.roughness = 0.9
