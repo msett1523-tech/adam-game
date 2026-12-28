@@ -69,6 +69,61 @@ func _run() -> void:
 	_check(not bool(exclusions.call("register_zone", "phase_b_invalid", "road", Vector3.ZERO, -1.0)), "Invalid exclusion zone is rejected")
 	_check(bool(exclusions.call("is_excluded", Vector3.ZERO)), "Invalid candidate direction fails closed")
 
+	# Exercise the actual clustered sampler with a small deterministic batch.
+	var vegetation_script: Script = load("res://scripts/natural_vegetation.gd")
+	var vegetation: Node3D = vegetation_script.new()
+	vegetation.set("_last_quality", 1)
+	root.add_child(vegetation)
+	await process_frame
+	_check(int(vegetation.call("get_quality_target_total", 2)) == 100000, "HIGH quality target is exactly 100,000 vegetation instances")
+
+	var empty_reserved: Array[Dictionary] = []
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 482901
+	var points_a: Array = await vegetation.call(
+		"_sample_clustered_points", 120, 0.8, 28.0, 32, 76,
+		"grass", rng_a, empty_reserved, 0.0, 0.0, 0
+	)
+	_check(points_a.size() == 120, "Clustered vegetation sampler reaches requested validation count")
+	var all_valid := true
+	for entry in points_a:
+		var point_direction: Vector3 = entry.direction
+		if not bool(world_math.call("is_vegetation_suitable", point_direction)):
+			all_valid = false
+			break
+		if bool(exclusions.call("is_excluded", point_direction)):
+			all_valid = false
+			break
+	_check(all_valid, "Generated grass candidates obey terrain and exclusion rules")
+
+	var nearby_pair := false
+	for i in range(points_a.size()):
+		for j in range(i + 1, points_a.size()):
+			var a: Vector3 = points_a[i].direction
+			var b: Vector3 = points_a[j].direction
+			if a.angle_to(b) * radius < 65.0:
+				nearby_pair = true
+				break
+		if nearby_pair:
+			break
+	_check(nearby_pair, "Generated vegetation forms spatial clusters rather than uniform scatter")
+
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 482901
+	var points_b: Array = await vegetation.call(
+		"_sample_clustered_points", 120, 0.8, 28.0, 32, 76,
+		"grass", rng_b, empty_reserved, 0.0, 0.0, 0
+	)
+	var deterministic := points_a.size() == points_b.size()
+	if deterministic:
+		for i in range(points_a.size()):
+			if not points_a[i].direction.is_equal_approx(points_b[i].direction):
+				deterministic = false
+				break
+	_check(deterministic, "Clustered vegetation generation is deterministic for a fixed seed")
+	vegetation.queue_free()
+	await process_frame
+
 	if _failures > 0:
 		push_error("Phase B foundation tests FAILED (%d failures)." % _failures)
 		quit(1)
