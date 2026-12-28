@@ -39,12 +39,21 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit
 
-      - name: Run dedicated Phase A terrain tests with headless dummy renderer
+      - name: Run actual main scene smoke test with software OpenGL
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://tests/test_phase_a_terrain.gd 2>&1 | tee phase-a-terrain-tests-headless.log
-          grep -F "ALL PHASE A CHECKS PASSED." phase-a-terrain-tests-headless.log
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --quit-after 5 2>&1 | tee phase-a-main-scene.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" phase-a-main-scene.log; then
+            echo "Main scene smoke test reported script or engine errors." >&2
+            exit 1
+          fi
 
       - name: Run dedicated Phase A terrain tests with software OpenGL
         shell: bash
@@ -59,7 +68,7 @@ jobs:
           fi
           grep -F "ALL PHASE A CHECKS PASSED." phase-a-terrain-tests-opengl.log
           if grep -F 'Parameter "m" is null' phase-a-terrain-tests-opengl.log; then
-            echo "Mesh Null error also occurred with software OpenGL." >&2
+            echo "Mesh Null error occurred with software OpenGL." >&2
             exit 1
           fi
 
@@ -69,6 +78,6 @@ jobs:
         with:
           name: adam-phase-a-terrain-test-logs
           path: |
-            phase-a-terrain-tests-headless.log
+            phase-a-main-scene.log
             phase-a-terrain-tests-opengl.log
           if-no-files-found: warn
