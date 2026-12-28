@@ -17,7 +17,9 @@ func configure(owner_adam: Node3D, owner_needs: Node, owner_planet: Node3D) -> v
 	adam = owner_adam
 	needs = owner_needs
 	planet = owner_planet
-	forage_spawner = get_tree().current_scene.get_node_or_null("ForageSpawner")
+	var tree := get_tree()
+	var scene: Node = tree.current_scene if tree != null else null
+	forage_spawner = scene.get_node_or_null("ForageSpawner") if scene != null else null
 
 func push_subconscious_cue(cue: String) -> void:
 	## Cues are interpreted as quiet impulses; raw cue text is never shown as a thought.
