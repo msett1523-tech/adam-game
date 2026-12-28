@@ -206,6 +206,9 @@ func _move_on_surface(delta: float) -> void:
 	if WorldMath.get_land_region(next_direction) < 0 or WorldMath.is_inside_cave_clearance(next_direction):
 		_choose_wander_direction()
 		return
+	if not data.habitats.has(int(WorldMath.get_vegetation_biome(next_direction))):
+		_choose_wander_direction()
+		return
 	var radius := WorldMath.get_surface_radius(next_direction)
 	if not is_finite(radius) or radius <= 0.0:
 		return
