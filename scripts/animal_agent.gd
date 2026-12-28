@@ -131,8 +131,11 @@ func _build_visual() -> void:
 		_add_capsule("EarLeft", Vector3(-0.11, 1.52, -0.68), 0.055, 0.42, _body_material)
 		_add_capsule("EarRight", Vector3(0.11, 1.52, -0.68), 0.055, 0.42, _body_material)
 	elif species_id == "boar":
-		_add_sphere("TuskLeft", Vector3(-0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), Color.WHITE)
-		_add_sphere("TuskRight", Vector3(0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), Color.WHITE)
+		var tusk_material := StandardMaterial3D.new()
+		tusk_material.albedo_color = Color.WHITE
+		tusk_material.roughness = 0.55
+		_add_sphere("TuskLeft", Vector3(-0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), tusk_material)
+		_add_sphere("TuskRight", Vector3(0.18, 1.05, -0.96), Vector3(0.045, 0.09, 0.045), tusk_material)
 	_visual_root.scale = Vector3.ONE * scale_value
 
 func _add_sphere(label: String, position: Vector3, scale_value: Vector3, material: Material) -> void:
