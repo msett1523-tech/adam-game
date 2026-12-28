@@ -72,7 +72,7 @@ func _spawn_animal(species: String, sex: String, direction: Vector3, age_seconds
 	var animal := AnimalAgent.new()
 	animal.configure("animal_%04d" % _spawn_counter, species, sex, spawn_seed + _spawn_counter * 7919, age_seconds)
 	animal.owner_adam = adam
-	animal.position = direction.normalized() * (radius + 0.12)
+	animal.position = direction.normalized() * (radius - 0.08)
 	animal.died.connect(_on_animal_died)
 	animal.offspring_ready.connect(_on_offspring_ready)
 	add_child(animal)
