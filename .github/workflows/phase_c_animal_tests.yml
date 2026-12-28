@@ -51,10 +51,13 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_phase_c_animals.gd 2>&1 | tee phase-c-animal-tests.log
+          timeout 120s xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_phase_c_animals.gd 2>&1 | tee phase-c-animal-tests.log
           run_status=${PIPESTATUS[0]}
           set -e
           if [ "$run_status" -ne 0 ]; then
+            if [ "$run_status" -eq 124 ]; then
+              echo "Phase C animal test exceeded its 120-second runtime budget." >&2
+            fi
             exit "$run_status"
           fi
           grep -F "ALL PHASE C ANIMAL CHECKS PASSED." phase-c-animal-tests.log
