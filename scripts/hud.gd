@@ -6,9 +6,11 @@ extends CanvasLayer
 @export var sky_controller: Node
 @export var sun_light: DirectionalLight3D
 @export var adam: Node3D
+@export var animal_system: Node
 
 var _stats_label: Label
 var _thought_label: Label
+var _inventory_label: Label
 var _need_bars: Dictionary = {}
 var _sun_btn: Button
 var _focus_btn: Button
@@ -30,6 +32,11 @@ func _ready() -> void:
 	_thought_label.add_theme_font_size_override("font_size", 17)
 	_thought_label.add_theme_color_override("font_color", Color(1.0, 0.91, 0.72))
 	root.add_child(_thought_label)
+	_inventory_label = Label.new()
+	_inventory_label.position = Vector2(18, 76)
+	_inventory_label.add_theme_font_size_override("font_size", 13)
+	_inventory_label.add_theme_color_override("font_color", Color(0.82, 0.92, 0.78))
+	root.add_child(_inventory_label)
 	var needs_panel := VBoxContainer.new()
 	needs_panel.position = Vector2(18, 105)
 	needs_panel.custom_minimum_size = Vector2(230, 0)
@@ -68,6 +75,18 @@ func _ready() -> void:
 	_focus_btn = _add_btn(controls, "FOCUS ADAM", _toggle_focus)
 	_add_btn(controls, "ORBIT", func(): god_camera.reset_orbit())
 
+	var animal_controls := HBoxContainer.new()
+	animal_controls.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	animal_controls.offset_top = -126
+	animal_controls.offset_bottom = -78
+	animal_controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	animal_controls.add_theme_constant_override("separation", 8)
+	root.add_child(animal_controls)
+	_add_action_btn(animal_controls, "HUNT", "hunt_nearest")
+	_add_action_btn(animal_controls, "TAME / FEED", "tame_nearest")
+	_add_action_btn(animal_controls, "BREED", "breed_nearest_pair")
+	_add_action_btn(animal_controls, "HARVEST", "harvest_nearest_carcass")
+
 func _add_btn(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -76,6 +95,25 @@ func _add_btn(parent: Node, text: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
+
+func _add_action_btn(parent: Node, text: String, method_name: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(92, 42)
+	button.add_theme_font_size_override("font_size", 12)
+	button.pressed.connect(func(): _run_animal_action(method_name))
+	parent.add_child(button)
+	return button
+
+func _run_animal_action(method_name: String) -> void:
+	if animal_system == null or not animal_system.has_method(method_name):
+		return
+	var message := String(animal_system.call(method_name))
+	var brain: Node = adam.get_node_or_null("Brain") if adam else null
+	if brain:
+		brain.current_thought = message
+	if _thought_label:
+		_thought_label.text = "“%s”" % message
 
 func _set_quality(q: int) -> void:
 	if planet and planet.has_method("apply_quality"):
@@ -102,6 +140,18 @@ func _process(_delta: float) -> void:
 	var thought := String(brain.current_thought) if brain else "I listen to the wind."
 	_stats_label.text = "ADAM  |  %s  |  FPS %d" % [action, Engine.get_frames_per_second()]
 	_thought_label.text = "“%s”" % thought
+	var inventory: Node = adam.get_node_or_null("Inventory")
+	if inventory:
+		var population: Dictionary = animal_system.get_population_summary() if animal_system and animal_system.has_method("get_population_summary") else {}
+		_inventory_label.text = "Berries %d  |  Meat %d  |  Hide %d  |  Bones %d  |  Animals %d (Wild %d / Tame %d)" % [
+			inventory.get_item_count("berries"),
+			inventory.get_item_count("meat"),
+			inventory.get_item_count("hide"),
+			inventory.get_item_count("bones"),
+			int(population.get("total", 0)),
+			int(population.get("wild", 0)),
+			int(population.get("domesticated", 0))
+		]
 	if needs:
 		var values: Dictionary = needs.get_values()
 		for key in _need_bars:
