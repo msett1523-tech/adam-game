@@ -154,6 +154,13 @@ func _run() -> void:
 	var summary_before_restore: Dictionary = system.call("get_population_summary")
 	var population_before_restore := int(summary_before_restore.get("total", 0))
 	_check(animal_state.has("animals") and animal_state.animals.size() == population_before_restore, "AnimalSystem captures every animal state")
+	var invalid_state := animal_state.duplicate(true)
+	var invalid_animal: Dictionary = invalid_state.animals[0]
+	invalid_animal["health"] = NAN
+	invalid_state.animals[0] = invalid_animal
+	_check(not bool(system.call("restore_state", invalid_state)), "AnimalSystem rejects non-finite checkpoint values")
+	var summary_after_rejected_restore: Dictionary = system.call("get_population_summary")
+	_check(int(summary_after_rejected_restore.get("total", 0)) == population_before_restore, "Rejected checkpoint leaves live animal population untouched")
 	_check(bool(system.call("restore_state", animal_state)), "AnimalSystem restores saved animal population")
 	var summary_after_restore: Dictionary = system.call("get_population_summary")
 	_check(int(summary_after_restore.get("total", 0)) == population_before_restore, "Animal population count survives restore")
