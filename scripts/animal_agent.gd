@@ -62,11 +62,11 @@ func configure(id: String, species: String, animal_sex: String, seed_value: int,
 	energy = 100.0
 	hunger = 85.0
 	_rng.seed = seed_value if seed_value != 0 else 1
+	_target_direction = Vector3.ZERO
 
 func _ready() -> void:
 	if not SPECIES_DATA.has(species_id):
 		species_id = "deer"
-	_target_direction = global_position.normalized()
 	if _target_direction.length_squared() < 0.5:
 		_target_direction = Vector3(0.0, 0.35, 0.94).normalized()
 	_build_visual()
@@ -301,7 +301,9 @@ func capture_state() -> Dictionary:
 		"harvested": harvested,
 		"position": global_position,
 		"target_direction": _target_direction,
-		"rng_state": _rng.state
+		"rng_state": _rng.state,
+		"decision_timer": _decision_timer,
+		"last_damage_source": _last_damage_source
 	}
 
 func restore_state(state: Dictionary) -> bool:
@@ -309,6 +311,9 @@ func restore_state(state: Dictionary) -> bool:
 	var restored_position: Variant = state.get("position", null)
 	if not SPECIES_DATA.has(restored_species) or not restored_position is Vector3 or not restored_position.is_finite():
 		return false
+	for numeric_key in ["age_seconds", "health", "energy", "hunger", "domestication_progress", "gestation_remaining", "decision_timer"]:
+		if not is_finite(float(state.get(numeric_key, 0.0))):
+			return false
 	animal_id = String(state.get("animal_id", ""))
 	species_id = restored_species
 	sex = "male" if String(state.get("sex", "female")) == "male" else "female"
@@ -326,6 +331,9 @@ func restore_state(state: Dictionary) -> bool:
 	var direction_value: Variant = state.get("target_direction", global_position.normalized())
 	_target_direction = direction_value.normalized() if direction_value is Vector3 and direction_value.is_finite() else global_position.normalized()
 	_rng.state = int(state.get("rng_state", 1))
+	_decision_timer = maxf(0.0, float(state.get("decision_timer", 0.0)))
+	var damage_source: Variant = state.get("last_damage_source", Vector3.ZERO)
+	_last_damage_source = damage_source if damage_source is Vector3 and damage_source.is_finite() else Vector3.ZERO
 	return true
 
 func _update_visual_state() -> void:
