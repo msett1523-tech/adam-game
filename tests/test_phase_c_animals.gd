@@ -37,13 +37,13 @@ func _run() -> void:
 		return
 
 	# Inventory arithmetic and checkpoint-safe serialization.
-	var inventory := load("res://scripts/adam_inventory.gd").new()
+	var inventory: Node = load("res://scripts/adam_inventory.gd").new()
 	root.add_child(inventory)
 	_check(bool(inventory.call("add_item", "berries", 3)), "Inventory accepts forage resources")
 	_check(bool(inventory.call("has_item", "berries", 3)), "Inventory checks resource quantities")
 	_check(bool(inventory.call("remove_item", "berries", 1)) and int(inventory.call("get_item_count", "berries")) == 2, "Inventory consumes resources exactly")
 	var inventory_state: Dictionary = inventory.call("capture_state")
-	var inventory_copy := load("res://scripts/adam_inventory.gd").new()
+	var inventory_copy: Node = load("res://scripts/adam_inventory.gd").new()
 	root.add_child(inventory_copy)
 	_check(bool(inventory_copy.call("restore_state", inventory_state)) and int(inventory_copy.call("get_item_count", "berries")) == 2, "Inventory state restores exactly")
 
