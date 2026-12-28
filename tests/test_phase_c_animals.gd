@@ -66,14 +66,15 @@ func _run() -> void:
 	var reference := Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT
 	var tangent := direction.cross(reference).normalized()
 
-	# Real Adam instance supplies the interaction owner and inventory.
-	var adam_scene: PackedScene = load("res://scenes/adam.tscn")
-	var adam: CharacterBody3D = adam_scene.instantiate()
-	adam.position = direction * (float(world_math.call("get_surface_radius", direction)) + 100.0)
+	# Lightweight owner node keeps this lifecycle test independent of Adam physics.
+	var adam := Node3D.new()
+	adam.name = "AdamTestOwner"
+	adam.position = direction * (float(world_math.call("get_surface_radius", direction)) - 0.08)
+	var adam_inventory: Node = load("res://scripts/adam_inventory.gd").new()
+	adam_inventory.name = "Inventory"
+	adam.add_child(adam_inventory)
 	root.add_child(adam)
-	print("PHASE C: Adam added; waiting for physics frame.")
-	await physics_frame
-	print("PHASE C: Adam physics frame completed.")
+	print("PHASE C: lightweight owner and inventory added.")
 	var system := AnimalSystem.new()
 	system.adam = adam
 	system.initial_population = 0
@@ -106,7 +107,6 @@ func _run() -> void:
 	print("PHASE C: carcass resources harvested.")
 
 	# The actual interaction path consumes berries and domesticate a wild animal.
-	var adam_inventory := adam.get_node_or_null("Inventory")
 	adam_inventory.call("add_item", "berries", 3)
 	var rabbit_direction := _offset(direction, tangent, 2.0, radius)
 	var rabbit: AnimalAgent = system.call("_spawn_animal", "rabbit", "female", rabbit_direction, AnimalAgent.ADULT_AGE_SECONDS + 100.0)
