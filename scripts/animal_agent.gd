@@ -379,8 +379,9 @@ func restore_state(state: Dictionary) -> bool:
 		global_position = restored_position
 	else:
 		position = restored_position
-	var direction_value: Variant = state.get("target_direction", global_position.normalized())
-	_target_direction = direction_value.normalized() if direction_value is Vector3 and direction_value.is_finite() else global_position.normalized()
+	var fallback_direction := restored_position.normalized()
+	var direction_value: Variant = state.get("target_direction", fallback_direction)
+	_target_direction = direction_value.normalized() if direction_value is Vector3 and direction_value.is_finite() else fallback_direction
 	_rng.state = int(state.get("rng_state", 1))
 	_decision_timer = maxf(0.0, float(state.get("decision_timer", 0.0)))
 	var damage_source: Variant = state.get("last_damage_source", Vector3.ZERO)
