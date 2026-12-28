@@ -242,6 +242,10 @@ func _rebuild_for_quality(q: int) -> void:
 		int(settings.forest) + int(settings.bush) + int(settings.grass)
 	])
 
+func get_quality_target_total(q: int) -> int:
+	var settings: Dictionary = QUALITY_COUNTS.get(q, QUALITY_COUNTS[1])
+	return int(settings.forest) + int(settings.bush) + int(settings.grass)
+
 func _random_land_direction(rng: RandomNumberGenerator) -> Vector3:
 	var region := 0 if rng.randf() < 0.85 else rng.randi_range(1, 6)
 	var center: Vector3 = WorldMath.get_land_region_center(region)
