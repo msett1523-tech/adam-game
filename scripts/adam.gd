@@ -28,6 +28,9 @@ func _ready() -> void:
 	_build_body()
 	_place_on_surface()
 	brain.configure(self, needs, planet)
+	var clock := get_node_or_null("/root/SimulationClock")
+	if clock and not clock.is_connected("tick", _on_simulation_tick):
+		clock.connect("tick", _on_simulation_tick)
 
 func _build_body() -> void:
 	_body_root = Node3D.new()
@@ -116,15 +119,16 @@ func _place_on_surface() -> void:
 		velocity = Vector3.ZERO
 		return
 	global_position = target_pos
-	_align_to_surface(up)
+	_align_to_surface(up, delta)
 
-func _align_to_surface(up: Vector3) -> void:
+func _align_to_surface(up: Vector3, delta_override: float = -1.0) -> void:
 	var forward := -global_basis.z
 	forward = forward.slide(up).normalized()
 	if forward.length_squared() < 0.001:
 		forward = up.cross(Vector3.RIGHT).normalized()
 	var desired := Basis.looking_at(forward, up)
-	global_basis = global_basis.slerp(desired, clampf(get_process_delta_time() * turn_speed, 0.0, 1.0))
+	var align_delta := delta_override if delta_override >= 0.0 else get_process_delta_time()
+	global_basis = global_basis.slerp(desired, clampf(align_delta * turn_speed, 0.0, 1.0))
 
 func set_intent(action_name: String, destination: Vector3 = Vector3.ZERO, should_run: bool = false) -> void:
 	current_action = action_name
@@ -162,7 +166,7 @@ func _manual_move(run_fast: bool) -> void:
 func is_manual_control_active() -> bool:
 	return _manual_timer > 0.0
 
-func _physics_process(delta: float) -> void:
+func _on_simulation_tick(delta: float, _tick_index: int, _world_seconds: float) -> void:
 	var wm: Node = _get_world_math()
 	if wm == null:
 		moving = false
@@ -185,7 +189,7 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector3.ZERO
 			return
 		global_position = next_pos
-		_align_to_surface(next_dir)
+		_align_to_surface(next_dir, delta)
 	else:
 		var current_surface_radius: float = _query_surface_radius(wm, up)
 		if not _is_valid_radius(current_surface_radius):
@@ -206,6 +210,67 @@ func _physics_process(delta: float) -> void:
 		_rest_timer -= delta
 		if _rest_timer <= 0.0:
 			action_finished.emit("Resting")
+
+func capture_state() -> Dictionary:
+	return {
+		"position": global_position,
+		"basis": global_basis,
+		"velocity": velocity,
+		"target_direction": target_direction,
+		"moving": moving,
+		"running": running,
+		"current_action": current_action,
+		"rest_timer": _rest_timer,
+		"manual_timer": _manual_timer,
+		"needs": needs.call("capture_state"),
+		"brain": brain.call("capture_state"),
+		"inventory": $Inventory.call("capture_state")
+	}
+
+static func validate_state(state: Dictionary) -> bool:
+	var position_value: Variant = state.get("position", null)
+	var basis_value: Variant = state.get("basis", null)
+	var velocity_value: Variant = state.get("velocity", null)
+	var direction_value: Variant = state.get("target_direction", null)
+	if not position_value is Vector3 or not position_value.is_finite():
+		return false
+	if not basis_value is Basis or not basis_value.is_finite():
+		return false
+	if not velocity_value is Vector3 or not velocity_value.is_finite():
+		return false
+	if not direction_value is Vector3 or not direction_value.is_finite() or direction_value.length_squared() < 0.0001:
+		return false
+	if String(state.get("current_action", "")).is_empty():
+		return false
+	for timer_key in ["rest_timer", "manual_timer"]:
+		var timer_value := float(state.get(timer_key, NAN))
+		if not is_finite(timer_value) or timer_value < 0.0:
+			return false
+	for component_key in ["needs", "brain", "inventory"]:
+		if not state.get(component_key, null) is Dictionary:
+			return false
+	return true
+
+func restore_state(state: Dictionary) -> bool:
+	if not validate_state(state):
+		return false
+	global_position = state.position
+	global_basis = state.basis
+	velocity = state.velocity
+	target_direction = state.target_direction.normalized()
+	moving = bool(state.get("moving", false))
+	running = bool(state.get("running", false))
+	current_action = String(state.current_action)
+	_rest_timer = float(state.rest_timer)
+	_manual_timer = float(state.manual_timer)
+	if not needs.call("restore_state", state.needs):
+		return false
+	if not brain.call("restore_state", state.brain):
+		return false
+	var inventory: Node = get_node_or_null("Inventory")
+	if inventory == null or not inventory.call("restore_state", state.inventory):
+		return false
+	return true
 
 func get_surface_direction() -> Vector3:
 	return SphericalGravity.get_up_vector(global_position)
