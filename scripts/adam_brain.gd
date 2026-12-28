@@ -114,6 +114,9 @@ func _seek_forage(action_name: String) -> void:
 				var reward: Dictionary = target.harvest()
 				needs.restore_need("hunger", float(reward.get("hunger", 0.0)))
 				needs.restore_need("thirst", float(reward.get("thirst", 0.0)))
+				var inventory: Node = adam.get_node_or_null("Inventory")
+				if inventory and inventory.has_method("add_item"):
+					inventory.add_item("berries", 1)
 			return
 	_explore_step()
 
