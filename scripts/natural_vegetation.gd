@@ -57,6 +57,8 @@ func _ready() -> void:
 	add_child(_grass_instance)
 	if planet and planet.has_signal("quality_changed"):
 		planet.quality_changed.connect(_on_quality_changed)
+	if adam and adam.global_position.length_squared() > 1.0:
+		VegetationExclusions.register_zone("adam_initial_spawn", "gameplay", adam.global_position.normalized(), 18.0)
 	call_deferred("_apply_current_quality")
 
 func _discover_asset_folders() -> void:
