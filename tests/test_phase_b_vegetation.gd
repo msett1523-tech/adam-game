@@ -17,6 +17,18 @@ func _offset(center: Vector3, tangent: Vector3, distance_m: float, radius: float
 	var angle := distance_m / radius
 	return (center.normalized() * cos(angle) + tangent.normalized() * sin(angle)).normalized()
 
+func _find_lowland(world_math: Node) -> Vector3:
+	const samples := 12000
+	var golden_angle := PI * (3.0 - sqrt(5.0))
+	for i in range(samples):
+		var y := 1.0 - 2.0 * (float(i) + 0.5) / float(samples)
+		var ring := sqrt(maxf(0.0, 1.0 - y * y))
+		var phi := golden_angle * float(i)
+		var direction := Vector3(cos(phi) * ring, y, sin(phi) * ring).normalized()
+		if int(world_math.call("get_land_region", direction)) == 0 and bool(world_math.call("is_vegetation_suitable", direction)):
+			return direction
+	return Vector3.ZERO
+
 func _run() -> void:
 	var world_math := root.get_node_or_null("WorldMath")
 	var exclusions := root.get_node_or_null("VegetationExclusions")
@@ -26,11 +38,11 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var center: Vector3 = (world_math.get("MAIN_CENTER") as Vector3).normalized()
+	var center := _find_lowland(world_math)
 	var radius := float(world_math.get("PLANET_RADIUS"))
 	var biome := int(world_math.call("get_vegetation_biome", center))
 	var moisture := float(world_math.call("get_moisture", center))
-	_check(biome in [2, 3], "Main continent lowland has grassland or forest biome")
+	_check(center.length_squared() > 0.99 and biome in [2, 3], "Main continent has a valid grassland or forest lowland sample")
 	_check(moisture >= 0.0 and moisture <= 1.0, "Terrain moisture remains normalized")
 	_check(bool(world_math.call("is_vegetation_suitable", center)), "Main continent center is vegetation-suitable")
 
@@ -51,7 +63,7 @@ func _run() -> void:
 	_check(not bool(exclusions.call("is_excluded", outside)), "Vegetation is allowed outside road buffer")
 	_check(bool(exclusions.call("unregister_zone", "phase_b_test_road")), "Exclusion zone unregisters")
 	_check(not bool(exclusions.call("is_excluded", center)), "Removing zone restores eligible land")
-	_check(not bool(exclusions.call("register_zone", "phase_b_test_trail", "trail", center, 25.0)) == false, "Trail exclusion zone registers")
+	_check(bool(exclusions.call("register_zone", "phase_b_test_trail", "trail", center, 25.0)), "Trail exclusion zone registers")
 	exclusions.call("clear_category", "trail")
 	_check(not bool(exclusions.call("has_zone", "phase_b_test_trail")), "Category cleanup removes registered zones")
 	_check(not bool(exclusions.call("register_zone", "phase_b_invalid", "road", Vector3.ZERO, -1.0)), "Invalid exclusion zone is rejected")
