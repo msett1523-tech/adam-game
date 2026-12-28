@@ -126,7 +126,7 @@ func _spawn_animal(species: String, sex: String, direction: Vector3, age_seconds
 	var world_math := _get_world_math()
 	if world_math == null or _animals.size() >= max_population or direction.length_squared() < 0.5:
 		return null
-	var radius := world_math.get_surface_radius(direction)
+	var radius: float = float(world_math.call("get_surface_radius", direction))
 	if not is_finite(radius) or radius <= 0.0:
 		return null
 	_spawn_counter += 1
@@ -264,7 +264,7 @@ func _on_offspring_ready(species: String, direction: Vector3, parent_id: String)
 		return
 	var sex := "male" if _rng.randf() < 0.5 else "female"
 	var spawn_direction := direction
-	var radius := world_math.get_surface_radius(spawn_direction)
+	var radius: float = float(world_math.call("get_surface_radius", spawn_direction))
 	if world_math.get_land_region(spawn_direction) < 0 or not is_finite(radius) or radius <= 0.0:
 		spawn_direction = _sample_spawn_direction(species)
 	if spawn_direction.length_squared() > 0.5:
