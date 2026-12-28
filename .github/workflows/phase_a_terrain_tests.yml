@@ -8,6 +8,7 @@ on:
       - "scripts/**"
       - "scenes/**"
       - "tests/test_phase_a_terrain.gd"
+      - "tests/test_phase_b_vegetation.gd"
       - "project.godot"
   workflow_dispatch:
 
@@ -72,6 +73,19 @@ jobs:
             exit 1
           fi
 
+      - name: Run Phase B vegetation foundation tests with software OpenGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_phase_b_vegetation.gd 2>&1 | tee phase-b-vegetation-foundation.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          grep -F "ALL PHASE B FOUNDATION CHECKS PASSED." phase-b-vegetation-foundation.log
+
       - name: Upload Phase A test logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -80,4 +94,5 @@ jobs:
           path: |
             phase-a-main-scene.log
             phase-a-terrain-tests-opengl.log
+            phase-b-vegetation-foundation.log
           if-no-files-found: warn
