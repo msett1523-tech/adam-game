@@ -15,8 +15,9 @@ var _elapsed: float = 0.0
 var _next_emit_seconds: float = 2.0
 
 func _ready() -> void:
-	if SimulationClock and not SimulationClock.tick.is_connected(_on_simulation_tick):
-		SimulationClock.tick.connect(_on_simulation_tick)
+	var clock := get_node_or_null("/root/SimulationClock")
+	if clock and not clock.is_connected("tick", _on_simulation_tick):
+		clock.connect("tick", _on_simulation_tick)
 
 func _on_simulation_tick(delta: float, _tick_index: int, world_seconds: float) -> void:
 	_elapsed += delta
