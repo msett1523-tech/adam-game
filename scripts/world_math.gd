@@ -9,8 +9,11 @@ const MAIN_CENTER: Vector3 = Vector3(0.0, 0.35, 0.94)
 const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932)
 const CAVE_CLEAR_RADIUS_M: float = 18.0
 
+enum VegetationBiome { OCEAN, BEACH, GRASSLAND, FOREST, FOOTHILL, MOUNTAIN, ALPINE }
+
 var _continent_noise := FastNoiseLite.new()
 var _elevation_noise := FastNoiseLite.new()
+var _moisture_noise := FastNoiseLite.new()
 var _main_edge_threshold: float = 0.0
 var _main_continent_area_estimate_km2: float = 0.0
 var _ready_calibrated: bool = false
@@ -27,6 +30,10 @@ func _ready() -> void:
 	_elevation_noise.frequency = 0.00075
 	_elevation_noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_elevation_noise.fractal_octaves = 4
+	_moisture_noise.seed = 1337
+	_moisture_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_moisture_noise.frequency = 0.00038
+	_moisture_noise.fractal_octaves = 2
 	_island_dirs = [
 		_direction_from_degrees(14.5, 44.6),
 		_direction_from_degrees(-5.8, -48.3),
@@ -128,6 +135,52 @@ func get_surface_normal(dir: Vector3) -> Vector3:
 	var slope_a := (h_a - h_b) / 16.0
 	var slope_b := (h_c - h_d) / 16.0
 	return (up - tangent_a * slope_a - tangent_b * slope_b).normalized()
+
+func get_moisture(dir: Vector3) -> float:
+	var d := dir.normalized()
+	var p := d * PLANET_RADIUS
+	return clampf(_moisture_noise.get_noise_3d(p.x, p.y, p.z) * 0.5 + 0.5, 0.0, 1.0)
+
+func get_vegetation_biome(dir: Vector3) -> int:
+	if not dir.is_finite() or dir.length_squared() < 0.000001:
+		return VegetationBiome.OCEAN
+	var d := dir.normalized()
+	if get_land_region(d) < 0:
+		return VegetationBiome.OCEAN
+	var elevation := get_elevation(d)
+	if elevation <= 0.0:
+		return VegetationBiome.OCEAN
+	if elevation < 10.0:
+		return VegetationBiome.BEACH
+	if elevation < 85.0:
+		return VegetationBiome.FOREST if get_moisture(d) >= 0.55 else VegetationBiome.GRASSLAND
+	if elevation < 165.0:
+		return VegetationBiome.FOOTHILL
+	if elevation < 235.0:
+		return VegetationBiome.MOUNTAIN
+	return VegetationBiome.ALPINE
+
+func is_vegetation_suitable(dir: Vector3) -> bool:
+	if not _ready_calibrated or not dir.is_finite() or dir.length_squared() < 0.000001:
+		return false
+	var d := dir.normalized()
+	var biome := get_vegetation_biome(d)
+	if biome == VegetationBiome.OCEAN or biome == VegetationBiome.ALPINE:
+		return false
+	if is_inside_cave_clearance(d):
+		return false
+	var elevation := get_elevation(d)
+	if elevation > 190.0:
+		return false
+	var normal := get_surface_normal(d)
+	var minimum_radial_alignment := 0.94
+	if biome == VegetationBiome.BEACH:
+		minimum_radial_alignment = 0.90
+	elif biome == VegetationBiome.FOOTHILL:
+		minimum_radial_alignment = 0.975
+	elif biome == VegetationBiome.MOUNTAIN:
+		minimum_radial_alignment = 0.985
+	return normal.is_finite() and normal.dot(d) >= minimum_radial_alignment
 
 func is_lowland_suitable(dir: Vector3) -> bool:
 	var d := dir.normalized()
