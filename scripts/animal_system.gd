@@ -41,7 +41,7 @@ func _sample_spawn_direction(species: String) -> Vector3:
 	var tangent_a := origin.cross(reference).normalized()
 	var tangent_b := origin.cross(tangent_a).normalized()
 	var allowed: Array = HABITATS.get(species, [2, 3])
-	for _attempt in range(500):
+	for _attempt in range(180):
 		var angle := _rng.randf_range(0.025, 0.16)
 		var azimuth := _rng.randf_range(0.0, TAU)
 		var tangent := tangent_a * cos(azimuth) + tangent_b * sin(azimuth)
