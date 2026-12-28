@@ -39,12 +39,51 @@ func push_subconscious_cue(cue: String) -> void:
 	else:
 		current_thought = "Something stirs at the edge of my attention."
 
-func _process(delta: float) -> void:
+func _ready() -> void:
+	var clock := get_node_or_null("/root/SimulationClock")
+	if clock and not clock.is_connected("tick", _on_simulation_tick):
+		clock.connect("tick", _on_simulation_tick)
+
+func _on_simulation_tick(delta: float, _tick_index: int, _world_seconds: float) -> void:
 	_tick += delta
-	if _tick >= 1.0:
-		_tick = 0.0
+	while _tick >= 1.0:
+		_tick -= 1.0
 		_evaluate_needs()
 		_choose_intent()
+
+func capture_state() -> Dictionary:
+	return {
+		"current_action": current_action,
+		"current_thought": current_thought,
+		"tick_accumulator": _tick,
+		"cue_scores": _cue_scores.duplicate(true),
+		"last_cue": _last_cue
+	}
+
+static func validate_state(state: Dictionary) -> bool:
+	var action := String(state.get("current_action", ""))
+	var thought := String(state.get("current_thought", ""))
+	var tick_accumulator := float(state.get("tick_accumulator", NAN))
+	var cues: Variant = state.get("cue_scores", null)
+	if action.is_empty() or thought.is_empty() or not is_finite(tick_accumulator):
+		return false
+	if tick_accumulator < 0.0 or tick_accumulator >= 1.0 or not cues is Dictionary:
+		return false
+	for key in cues:
+		if String(key).is_empty() or not is_finite(float(cues[key])):
+			return false
+	return true
+
+func restore_state(state: Dictionary) -> bool:
+	if not validate_state(state):
+		return false
+	current_action = String(state.current_action)
+	current_thought = String(state.current_thought)
+	_tick = float(state.tick_accumulator)
+	_cue_scores = state.cue_scores.duplicate(true)
+	_last_cue = String(state.get("last_cue", ""))
+	intent_changed.emit(current_action, current_thought)
+	return true
 
 func _evaluate_needs() -> void:
 	if not adam or not needs:
