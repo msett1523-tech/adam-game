@@ -496,6 +496,11 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 	mm.use_colors = true
 	mm.mesh = source_mesh
 	mm.instance_count = points.size()
+	var species := "tree"
+	if instance == _bush_instance:
+		species = "bush"
+	elif instance == _grass_instance:
+		species = "grass"
 	for i in range(points.size()):
 		var entry: Dictionary = points[i]
 		var direction: Vector3 = entry.direction
@@ -506,7 +511,7 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 		var scale_value := rng.randf_range(min_scale, max_scale)
 		basis = basis.scaled(Vector3(scale_value, scale_value, scale_value))
 		mm.set_instance_transform(i, Transform3D(basis, position))
-		mm.set_instance_color(i, _biome_instance_tint(String(instance.name).to_lower().replace("multimesh", "").replace("tree", "tree").replace("bush", "bush").replace("grass", "grass"), int(entry.biome), rng))
+		mm.set_instance_color(i, _biome_instance_tint(species, int(entry.biome), rng))
 	instance.multimesh = mm
 	instance.visibility_range_begin = 0.0
 	instance.visibility_range_end = visibility_end
