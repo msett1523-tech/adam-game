@@ -38,11 +38,11 @@ func _run() -> void:
 		return
 
 	var frames := 0
-	while frames < 3600 and not bool(vegetation.get("generation_complete")):
+	while frames < 1200 and not bool(vegetation.get("generation_complete")):
 		await process_frame
 		frames += 1
 
-	_check(bool(vegetation.get("generation_complete")), "Default MEDIUM vegetation build completes within 3,600 frames")
+	_check(bool(vegetation.get("generation_complete")), "Default MEDIUM vegetation build completes within 1,200 frames")
 	var total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
 	_check(total == 35000, "Actual main scene creates exactly 35,000 MEDIUM vegetation instances")
 	_check(int(vegetation.get("tree_instance_count")) > 0, "Actual main scene includes trees")
