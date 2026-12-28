@@ -85,6 +85,8 @@ func _run() -> void:
 	# Hunting must kill a wild animal; a dead animal must yield usable resources once.
 	var deer: AnimalAgent = system.call("_spawn_animal", "deer", "male", direction, AnimalAgent.ADULT_AGE_SECONDS + 400.0)
 	_check(deer != null and deer.is_alive(), "Wild deer spawns alive on land")
+	var deer_surface_radius := float(world_math.call("get_surface_radius", deer.global_position.normalized()))
+	_check(absf(deer.global_position.length() - (deer_surface_radius - 0.08)) <= 0.05, "Animal spawn is grounded to the WorldMath surface radius")
 	print("PHASE C: deer spawned.")
 	if deer == null:
 		quit(1)
