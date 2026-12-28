@@ -2,9 +2,17 @@ extends SceneTree
 ## Phase C validation: inventory, hunting, carcass resources, taming, breeding and state capture.
 
 var _failures: int = 0
+var _finished: bool = false
 
 func _init() -> void:
+	call_deferred("_watchdog")
 	call_deferred("_run")
+
+func _watchdog() -> void:
+	await create_timer(120.0).timeout
+	if not _finished:
+		push_error("Phase C animal test watchdog timed out; inspect the last PHASE C progress marker.")
+		quit(1)
 
 func _check(condition: bool, label: String) -> void:
 	if condition:
@@ -47,6 +55,7 @@ func _run() -> void:
 	root.add_child(inventory_copy)
 	_check(bool(inventory_copy.call("restore_state", inventory_state)) and int(inventory_copy.call("get_item_count", "berries")) == 2, "Inventory state restores exactly")
 
+	print("PHASE C: inventory validation complete.")
 	var direction := _find_vegetated_land(world_math)
 	_check(direction.length_squared() > 0.99, "Test habitat is valid dry land")
 	if direction.length_squared() < 0.5:
@@ -76,6 +85,7 @@ func _run() -> void:
 	# Hunting must kill a wild animal; a dead animal must yield usable resources once.
 	var deer: AnimalAgent = system.call("_spawn_animal", "deer", "male", direction, AnimalAgent.ADULT_AGE_SECONDS + 400.0)
 	_check(deer != null and deer.is_alive(), "Wild deer spawns alive on land")
+	print("PHASE C: deer spawned.")
 	if deer == null:
 		quit(1)
 		return
@@ -87,6 +97,7 @@ func _run() -> void:
 	var carcass: Dictionary = deer.harvest()
 	_check(int(carcass.get("meat", 0)) > 0 and int(carcass.get("hide", 0)) > 0 and int(carcass.get("bones", 0)) > 0, "Carcass yields meat, hide and bones")
 	_check(deer.harvest().is_empty(), "Carcass cannot be harvested twice")
+	print("PHASE C: carcass resources harvested.")
 
 	# The actual interaction path consumes berries and domesticate a wild animal.
 	var adam_inventory := adam.get_node_or_null("Inventory")
@@ -94,6 +105,7 @@ func _run() -> void:
 	var rabbit_direction := _offset(direction, tangent, 2.0, radius)
 	var rabbit: AnimalAgent = system.call("_spawn_animal", "rabbit", "female", rabbit_direction, AnimalAgent.ADULT_AGE_SECONDS + 100.0)
 	_check(rabbit != null, "Wild rabbit spawns")
+	print("PHASE C: rabbit spawned.")
 	for _i in range(3):
 		system.call("tame_nearest")
 	_check(rabbit.life_state == AnimalAgent.LifeState.DOMESTICATED and rabbit.owner_id == "adam", "Three feed interactions domesticate the rabbit")
@@ -123,6 +135,7 @@ func _run() -> void:
 	baby.age_seconds = AnimalAgent.ADULT_AGE_SECONDS - 1.0
 	baby._process(2.0)
 	_check(baby.is_adult() and is_equal_approx(baby.get_growth_factor(), 1.0), "Juvenile grows into adult size over simulation time")
+	print("PHASE C: juvenile growth complete.")
 	var grazer_direction := direction
 	var grazer: AnimalAgent = system.call("_spawn_animal", "deer", "male", grazer_direction, AnimalAgent.ADULT_AGE_SECONDS)
 	grazer.hunger = 50.0
@@ -141,6 +154,7 @@ func _run() -> void:
 	print("PHASE C: animal checkpoint restore complete.")
 	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
 
+	_finished = true
 	system.queue_free()
 	adam.queue_free()
 	inventory.queue_free()
