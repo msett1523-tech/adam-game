@@ -68,6 +68,8 @@ func _ready() -> void:
 	if not SPECIES_DATA.has(species_id):
 		species_id = "deer"
 	if _target_direction.length_squared() < 0.5:
+		_target_direction = global_position.normalized()
+	if _target_direction.length_squared() < 0.5:
 		_target_direction = Vector3(0.0, 0.35, 0.94).normalized()
 	_build_visual()
 	_update_visual_state()
