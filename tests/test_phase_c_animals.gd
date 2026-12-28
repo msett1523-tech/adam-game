@@ -75,9 +75,9 @@ func _run() -> void:
 	if deer == null:
 		quit(1)
 		return
-	_check(deer.take_damage(35.0, adam.global_position) and deer.health < 80.0, "Hunting damage reduces animal health")
-	deer.take_damage(35.0, adam.global_position)
-	deer.take_damage(35.0, adam.global_position)
+	_check(not String(system.call("hunt_nearest")).is_empty() and deer.health < 80.0, "Hunt interaction damages the nearest wild animal")
+	system.call("hunt_nearest")
+	system.call("hunt_nearest")
 	_check(not deer.is_alive(), "Animal dies when health reaches zero")
 	var carcass: Dictionary = deer.harvest()
 	_check(int(carcass.get("meat", 0)) > 0 and int(carcass.get("hide", 0)) > 0 and int(carcass.get("bones", 0)) > 0, "Carcass yields meat, hide and bones")
