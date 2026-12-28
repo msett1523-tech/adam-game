@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: adam-phase-c-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   phase-c-animal-tests:
     runs-on: ubuntu-latest
