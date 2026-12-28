@@ -46,6 +46,9 @@ func _run() -> void:
 	_check(int(vegetation.get("grass_instance_count")) > 0, "Actual main scene includes grass")
 	var exclusions := root.get_node_or_null("VegetationExclusions")
 	_check(exclusions != null and int(exclusions.call("get_zone_count")) >= 10, "Landmarks and gameplay objects register vegetation exclusions")
+	var animal_system: Node = main.get_node_or_null("AnimalSystem")
+	var animal_summary: Dictionary = animal_system.call("get_population_summary") if animal_system else {}
+	_check(animal_system != null and int(animal_summary.get("total", 0)) >= 8, "Actual main scene spawns a viable wild animal population")
 
 	main.queue_free()
 	current_scene = null
