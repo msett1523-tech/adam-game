@@ -22,16 +22,72 @@ func _ready() -> void:
 	call_deferred("_spawn_initial_population")
 
 func _spawn_initial_population() -> void:
-	if adam == null:
+	if adam == null or initial_population <= 0:
 		return
-	var species_order: Array[String] = ["deer", "rabbit", "boar"]
-	for i in range(initial_population):
-		var species := species_order[i % species_order.size()]
-		var direction := _sample_spawn_direction(species)
-		if direction.length_squared() < 0.5:
+	var world_math := _get_world_math()
+	if world_math == null:
+		return
+	var origin := adam.global_position.normalized()
+	var reference := Vector3.UP if absf(origin.y) < 0.9 else Vector3.RIGHT
+	var tangent_a := origin.cross(reference).normalized()
+	var tangent_b := origin.cross(tangent_a).normalized()
+	var candidate_pool: Array[Dictionary] = []
+	var candidate_attempts := maxi(360, initial_population * 45)
+	for _attempt in range(candidate_attempts):
+		var angle := _rng.randf_range(0.025, 0.16)
+		var azimuth := _rng.randf_range(0.0, TAU)
+		var tangent := tangent_a * cos(azimuth) + tangent_b * sin(azimuth)
+		var direction := (origin * cos(angle) + tangent * sin(angle)).normalized()
+		if world_math.get_land_region(direction) < 0 or world_math.is_inside_cave_clearance(direction):
 			continue
-		var sex := "male" if i % 2 == 0 else "female"
-		_spawn_animal(species, sex, direction, AnimalAgent.ADULT_AGE_SECONDS + _rng.randf_range(0.0, 900.0))
+		var biome := int(world_math.get_vegetation_biome(direction))
+		var habitat_available := false
+		for species_key in HABITATS.keys():
+			if HABITATS[species_key].has(biome):
+				habitat_available = true
+				break
+		if habitat_available:
+			candidate_pool.append({"direction": direction, "biome": biome})
+	var species_order: Array[String] = ["deer", "rabbit", "boar"]
+	var spawned := 0
+	while spawned < initial_population and not candidate_pool.is_empty():
+		var desired_species := species_order[spawned % species_order.size()]
+		var chosen_index := -1
+		var chosen_species := desired_species
+		for i in range(candidate_pool.size()):
+			var biome := int(candidate_pool[i].biome)
+			if HABITATS[desired_species].has(biome) and not _is_crowded(candidate_pool[i].direction):
+				chosen_index = i
+				break
+		if chosen_index < 0:
+			for i in range(candidate_pool.size()):
+				var biome := int(candidate_pool[i].biome)
+				var alternatives: Array[String] = []
+				for species_key in HABITATS.keys():
+					if HABITATS[species_key].has(biome):
+						alternatives.append(String(species_key))
+				if not alternatives.is_empty() and not _is_crowded(candidate_pool[i].direction):
+					chosen_index = i
+					chosen_species = alternatives[spawned % alternatives.size()]
+					break
+		if chosen_index < 0:
+			break
+		var candidate: Dictionary = candidate_pool.pop_at(chosen_index)
+		var sex := "male" if spawned % 2 == 0 else "female"
+		if _spawn_animal(chosen_species, sex, candidate.direction, AnimalAgent.ADULT_AGE_SECONDS + _rng.randf_range(0.0, 900.0)):
+			spawned += 1
+	print("AnimalSystem: spawned %d of %d initial animals." % [spawned, initial_population])
+
+func _is_crowded(direction: Vector3) -> bool:
+	var world_math := _get_world_math()
+	if world_math == null:
+		return true
+	for animal in _animals:
+		if is_instance_valid(animal) and animal.is_alive():
+			var distance := animal.global_position.normalized().angle_to(direction.normalized()) * float(world_math.get("PLANET_RADIUS"))
+			if distance < 12.0:
+				return true
+	return false
 
 func _get_world_math() -> Node:
 	return get_node_or_null("/root/WorldMath")
