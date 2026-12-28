@@ -1,0 +1,125 @@
+extends SceneTree
+## Phase C validation: inventory, hunting, carcass resources, taming, breeding and state capture.
+
+var _failures: int = 0
+
+func _init() -> void:
+	call_deferred("_run")
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS: %s" % label)
+	else:
+		_failures += 1
+		push_error("FAIL: %s" % label)
+
+func _find_vegetated_land(world_math: Node) -> Vector3:
+	const samples := 12000
+	var golden_angle := PI * (3.0 - sqrt(5.0))
+	for i in range(samples):
+		var y := 1.0 - 2.0 * (float(i) + 0.5) / float(samples)
+		var ring := sqrt(maxf(0.0, 1.0 - y * y))
+		var phi := golden_angle * float(i)
+		var direction := Vector3(cos(phi) * ring, y, sin(phi) * ring).normalized()
+		if int(world_math.call("get_land_region", direction)) == 0 and bool(world_math.call("is_vegetation_suitable", direction)):
+			return direction
+	return Vector3.ZERO
+
+func _offset(center: Vector3, tangent: Vector3, distance_m: float, radius: float) -> Vector3:
+	var angle := distance_m / radius
+	return (center.normalized() * cos(angle) + tangent.normalized() * sin(angle)).normalized()
+
+func _run() -> void:
+	var world_math := root.get_node_or_null("WorldMath")
+	_check(world_math != null and bool(world_math.call("is_calibrated")), "WorldMath is calibrated")
+	if world_math == null:
+		quit(1)
+		return
+
+	# Inventory arithmetic and checkpoint-safe serialization.
+	var inventory := load("res://scripts/adam_inventory.gd").new()
+	root.add_child(inventory)
+	_check(bool(inventory.call("add_item", "berries", 3)), "Inventory accepts forage resources")
+	_check(bool(inventory.call("has_item", "berries", 3)), "Inventory checks resource quantities")
+	_check(bool(inventory.call("remove_item", "berries", 1)) and int(inventory.call("get_item_count", "berries")) == 2, "Inventory consumes resources exactly")
+	var inventory_state: Dictionary = inventory.call("capture_state")
+	var inventory_copy := load("res://scripts/adam_inventory.gd").new()
+	root.add_child(inventory_copy)
+	_check(bool(inventory_copy.call("restore_state", inventory_state)) and int(inventory_copy.call("get_item_count", "berries")) == 2, "Inventory state restores exactly")
+
+	var direction := _find_vegetated_land(world_math)
+	_check(direction.length_squared() > 0.99, "Test habitat is valid dry land")
+	if direction.length_squared() < 0.5:
+		quit(1)
+		return
+	var radius := float(world_math.get("PLANET_RADIUS"))
+	var reference := Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT
+	var tangent := direction.cross(reference).normalized()
+
+	# Real Adam instance supplies the interaction owner and inventory.
+	var adam_scene: PackedScene = load("res://scenes/adam.tscn")
+	var adam: CharacterBody3D = adam_scene.instantiate()
+	adam.position = direction * (float(world_math.call("get_surface_radius", direction)) + 100.0)
+	root.add_child(adam)
+	await physics_frame
+	var system := AnimalSystem.new()
+	system.adam = adam
+	system.initial_population = 0
+	system.max_population = 24
+	root.add_child(system)
+	await process_frame
+
+	# Hunting must kill a wild animal; a dead animal must yield usable resources once.
+	var deer: AnimalAgent = system.call("_spawn_animal", "deer", "male", direction, AnimalAgent.ADULT_AGE_SECONDS + 400.0)
+	_check(deer != null and deer.is_alive(), "Wild deer spawns alive on land")
+	if deer == null:
+		quit(1)
+		return
+	_check(deer.take_damage(35.0, adam.global_position) and deer.health < 80.0, "Hunting damage reduces animal health")
+	deer.take_damage(35.0, adam.global_position)
+	deer.take_damage(35.0, adam.global_position)
+	_check(not deer.is_alive(), "Animal dies when health reaches zero")
+	var carcass: Dictionary = deer.harvest()
+	_check(int(carcass.get("meat", 0)) > 0 and int(carcass.get("hide", 0)) > 0 and int(carcass.get("bones", 0)) > 0, "Carcass yields meat, hide and bones")
+	_check(deer.harvest().is_empty(), "Carcass cannot be harvested twice")
+
+	# The actual interaction path consumes berries and domesticate a wild animal.
+	var adam_inventory := adam.get_node_or_null("Inventory")
+	adam_inventory.add_item("berries", 3)
+	var rabbit_direction := _offset(direction, tangent, 2.0, radius)
+	var rabbit: AnimalAgent = system.call("_spawn_animal", "rabbit", "female", rabbit_direction, AnimalAgent.ADULT_AGE_SECONDS + 100.0)
+	_check(rabbit != null, "Wild rabbit spawns")
+	for _i in range(3):
+		system.call("tame_nearest")
+	_check(rabbit.life_state == AnimalAgent.LifeState.DOMESTICATED and rabbit.owner_id == "adam", "Three feed interactions domesticate the rabbit")
+	_check(int(adam_inventory.call("get_item_count", "berries")) == 0, "Taming consumes stored berries")
+
+	# Breeding requires an adult domesticated pair of the same species.
+	var female_direction := _offset(direction, tangent, 4.0, radius)
+	var male_direction := _offset(direction, tangent, 8.0, radius)
+	var female: AnimalAgent = system.call("_spawn_animal", "deer", "female", female_direction, AnimalAgent.ADULT_AGE_SECONDS + 500.0)
+	var male: AnimalAgent = system.call("_spawn_animal", "deer", "male", male_direction, AnimalAgent.ADULT_AGE_SECONDS + 500.0)
+	for _i in range(3):
+		female.feed()
+		male.feed()
+	var breeding_message := String(system.call("breed_nearest_pair"))
+	_check(female.pregnant and breeding_message.contains("expecting"), "Domesticated compatible pair can breed")
+	var before_birth := int(system.call("get_population_summary").total)
+	female._process(AnimalAgent.GESTATION_SECONDS + 1.0)
+	var after_birth := int(system.call("get_population_summary").total)
+	_check(not female.pregnant and after_birth == before_birth + 1, "Gestation produces a new offspring")
+
+	# Animal and inventory states are serializable for the later world checkpoint phase.
+	var animal_state: Dictionary = system.call("capture_state")
+	var population_before_restore := int(system.call("get_population_summary").total)
+	_check(animal_state.has("animals") and animal_state.animals.size() == population_before_restore, "AnimalSystem captures every animal state")
+	_check(bool(system.call("restore_state", animal_state)), "AnimalSystem restores saved animal population")
+	_check(int(system.call("get_population_summary").total) == population_before_restore, "Animal population count survives restore")
+	_check(bool(inventory.call("restore_state", inventory_state)), "Inventory can be restored after animal operations")
+
+	if _failures > 0:
+		push_error("Phase C animal tests FAILED (%d failures)." % _failures)
+		quit(1)
+	else:
+		print("ALL PHASE C ANIMAL CHECKS PASSED.")
+		quit(0)
