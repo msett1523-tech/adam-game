@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/planet_terrain.gd" id="1_planet"]
 [ext_resource type="Script" path="res://scripts/sky_atmosphere.gd" id="2_sky"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/landmark_trees.gd" id="8_landmarks"]
 [ext_resource type="Script" path="res://scripts/natural_vegetation.gd" id="9_vegetation"]
 [ext_resource type="Script" path="res://scripts/cave_placement.gd" id="10_cave"]
+[ext_resource type="Script" path="res://scripts/animal_system.gd" id="11_animals"]
 
 [node name="Main" type="Node3D"]
 
@@ -41,6 +42,10 @@ planet = NodePath("../Planet")
 adam = NodePath("../Adam")
 plant_scene = ExtResource("7_forage")
 
+[node name="AnimalSystem" type="Node3D" parent="." node_paths=PackedStringArray("adam")]
+script = ExtResource("11_animals")
+adam = NodePath("../Adam")
+
 [node name="GodCamera" type="Node3D" parent="." node_paths=PackedStringArray("planet", "adam")]
 script = ExtResource("3_cam")
 planet = NodePath("../Planet")
@@ -52,13 +57,14 @@ fov = 58.0
 near = 0.5
 far = 65000.0
 
-[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("planet", "god_camera", "sky_controller", "sun_light", "adam")]
+[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("planet", "god_camera", "sky_controller", "sun_light", "adam", "animal_system")]
 script = ExtResource("4_hud")
 planet = NodePath("../Planet")
 god_camera = NodePath("../GodCamera")
 sky_controller = NodePath("../SkyController")
 sun_light = NodePath("../SunLight")
 adam = NodePath("../Adam")
+animal_system = NodePath("../AnimalSystem")
 
 [node name="LandmarkTrees" type="Node3D" parent="."]
 script = ExtResource("8_landmarks")
