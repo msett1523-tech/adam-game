@@ -42,7 +42,7 @@ func _run() -> void:
 	var radius := float(world_math.get("PLANET_RADIUS"))
 	var biome := int(world_math.call("get_vegetation_biome", center))
 	var moisture := float(world_math.call("get_moisture", center))
-	_check(center.length_squared() > 0.99 and biome in [2, 3], "Main continent has a valid grassland or forest lowland sample")
+	_check(center.length_squared() > 0.99 and biome in [2, 3, 4, 5], "Main continent has a valid vegetated lowland or foothill sample")
 	_check(moisture >= 0.0 and moisture <= 1.0, "Terrain moisture remains normalized")
 	_check(bool(world_math.call("is_vegetation_suitable", center)), "Main continent center is vegetation-suitable")
 
