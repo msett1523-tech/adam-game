@@ -13,6 +13,8 @@ var _target_altitude: float = 9500.0
 var _touches: Dictionary = {}
 var _last_pinch_dist: float = 0.0
 var focus_adam: bool = false
+var _world_math_override: Node = null
+var _world_math_error_logged: bool = false
 
 func _ready() -> void:
 	_update_orbit()
@@ -67,25 +69,68 @@ func _process(delta: float) -> void:
 		var up: Vector3 = adam.get_surface_direction()
 		var face: Vector3 = adam.get_face_position()
 		var forward := -adam.global_basis.z
+		if not up.is_finite() or up.length_squared() < 0.0001 or not face.is_finite() or not forward.is_finite():
+			return
 		var desired_pos := face + up * 1.1 + forward * 3.4
-		cam.global_position = cam.global_position.lerp(desired_pos, clampf(delta * 5.0, 0.0, 1.0))
+		if not desired_pos.is_finite():
+			return
+		var next_cam_pos := cam.global_position.lerp(desired_pos, clampf(delta * 5.0, 0.0, 1.0))
+		if not next_cam_pos.is_finite():
+			return
+		cam.global_position = next_cam_pos
 		cam.look_at(face, up)
 	else:
 		_update_orbit()
 
+func _get_world_math() -> Node:
+	var wm: Node = _world_math_override if _world_math_override != null else get_node_or_null("/root/WorldMath")
+	if wm == null or not wm.has_method("is_calibrated") or not bool(wm.call("is_calibrated")) or not wm.has_method("get_surface_radius"):
+		if not _world_math_error_logged:
+			_world_math_error_logged = true
+			push_error("GodCamera: WorldMath is missing or not calibrated; skipping ground-clamp query.")
+		return null
+	return wm
+
 func _update_orbit() -> void:
-	var ground_r: float = SphericalGravity.PLANET_RADIUS
-	if planet and planet.has_method("get_surface_radius"):
-		ground_r = maxf(SphericalGravity.SEA_LEVEL, planet.get_surface_radius(_target_dir))
+	if not _target_dir.is_finite() or _target_dir.length_squared() < 0.0001:
+		return
+	var wm: Node = _get_world_math()
+	if wm == null:
+		return
+	var raw_terrain_r: Variant = planet.get_surface_radius(_target_dir) if (planet and planet.has_method("get_surface_radius")) else wm.call("get_surface_radius", _target_dir)
+	var raw_sea_r: Variant = wm.get("PLANET_RADIUS") if ("PLANET_RADIUS" in wm) else SphericalGravity.SEA_LEVEL
+	if not (raw_terrain_r is float or raw_terrain_r is int) or not (raw_sea_r is float or raw_sea_r is int):
+		if not _world_math_error_logged:
+			_world_math_error_logged = true
+			push_error("GodCamera: Non-numeric sea_r or terrain_r; skipping camera transform update.")
+		return
+	var terrain_r: float = float(raw_terrain_r)
+	var sea_r: float = float(raw_sea_r)
+	if not is_finite(sea_r) or sea_r <= 0.0 or not is_finite(terrain_r) or terrain_r <= 0.0:
+		if not _world_math_error_logged:
+			_world_math_error_logged = true
+			push_error("GodCamera: Non-finite or <= 0.0 sea_r/terrain_r; skipping camera transform update.")
+		return
+	var ground_r: float = maxf(sea_r, terrain_r)
+	if not is_finite(ground_r + _altitude):
+		return
 	var cam_pos := _target_dir * (ground_r + _altitude)
-	cam.global_position = cam_pos
+	if not cam_pos.is_finite():
+		return
 	var up := _target_dir
 	var ref := Vector3.UP if absf(up.y) < 0.95 else Vector3.FORWARD
 	if _altitude > 180.0:
+		cam.global_position = cam_pos
 		cam.look_at(Vector3.ZERO, ref)
 	else:
 		var right := up.cross(ref).normalized()
 		var horizon_fwd := right.cross(up).normalized()
 		var t: float = clampf(1.0 - (_altitude / 180.0), 0.0, 1.0)
 		var blended_fwd := (-up).lerp(horizon_fwd, t * 0.78).normalized()
-		cam.look_at(cam_pos + blended_fwd * 100.0, up)
+		if not blended_fwd.is_finite() or blended_fwd.length_squared() < 0.0001:
+			return
+		var look_target := cam_pos + blended_fwd * 100.0
+		if not look_target.is_finite():
+			return
+		cam.global_position = cam_pos
+		cam.look_at(look_target, up)

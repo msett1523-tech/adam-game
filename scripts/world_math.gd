@@ -67,6 +67,9 @@ func _calibrate_main_continent() -> void:
 	_main_continent_area_estimate_km2 = float(index + 1) / float(SAMPLE_COUNT) * (4.0 * PI * PLANET_RADIUS * PLANET_RADIUS / 1_000_000.0)
 	print("Main continent calibrated area estimate: %.2f km2 (target %.2f km2)." % [_main_continent_area_estimate_km2, TARGET_MAIN_CONTINENT_KM2])
 
+func is_calibrated() -> bool:
+	return _ready_calibrated
+
 func get_main_continent_area_estimate_km2() -> float:
 	return _main_continent_area_estimate_km2
 

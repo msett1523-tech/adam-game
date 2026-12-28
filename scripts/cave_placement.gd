@@ -2,12 +2,10 @@ extends Node3D
 ## Places the walkable Adam Mountain Cavern on the verified spherical land surface.
 
 const CAVE_SCRIPT = preload("res://scripts/procedural_cave.gd")
-const CAVE_DIRECTION: Vector3 = Vector3(0.015, 0.362, 0.932)
-
 var cave_world_position: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
-	var direction := CAVE_DIRECTION.normalized()
+	var direction := WorldMath.CAVE_SURFACE_DIR.normalized()
 	var region := WorldMath.get_land_region(direction)
 	var elevation := WorldMath.get_elevation(direction)
 	if region < 0 or elevation <= 0.0:

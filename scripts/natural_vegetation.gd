@@ -13,8 +13,6 @@ const QUALITY_COUNTS := {
 	1: {"forest": 120, "bush": 360, "grass": 1400, "visibility": 850.0},
 	2: {"forest": 240, "bush": 650, "grass": 2600, "visibility": 1700.0},
 }
-const CAVE_SURFACE_DIR: Vector3 = Vector3(0.015, 0.362, 0.932)
-const CAVE_CLEAR_RADIUS: float = 18.0
 
 var _forest_instance: MultiMeshInstance3D
 var _bush_instance: MultiMeshInstance3D
@@ -210,7 +208,6 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 	var accepted: Array[Dictionary] = []
 	var spatial: Dictionary = {}
 	var reserved_spatial: Dictionary = {}
-	var cave_dir := CAVE_SURFACE_DIR.normalized()
 	var cell_size := min_spacing
 	for reserved in reserved_points:
 		var reserved_pos: Vector3 = reserved.position
@@ -227,7 +224,7 @@ func _sample_points(target_count: int, min_spacing: float, rng: RandomNumberGene
 		var direction := Vector3(cos(phi) * ring, y, sin(phi) * ring).normalized()
 		if WorldMath.get_land_region(direction) < 0:
 			continue
-		if cave_dir.angle_to(direction) * WorldMath.PLANET_RADIUS < CAVE_CLEAR_RADIUS:
+		if WorldMath.is_inside_cave_clearance(direction):
 			continue
 		if not WorldMath.is_lowland_suitable(direction):
 			continue

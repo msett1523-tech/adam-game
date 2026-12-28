@@ -15,6 +15,8 @@ var running: bool = false
 var _rest_timer: float = 0.0
 var _manual_timer: float = 0.0
 var _body_root: Node3D
+var _world_math_override: Node = null
+var _world_math_error_logged: bool = false
 
 @onready var needs: Node = $Needs
 @onready var brain: Node = $Brain
@@ -72,12 +74,48 @@ func _add_sphere(label: String, pos: Vector3, scale_value: Vector3, mat: Materia
 	node.scale = scale_value
 	_body_root.add_child(node)
 
+func _get_world_math() -> Node:
+	var wm: Node = _world_math_override if _world_math_override != null else get_node_or_null("/root/WorldMath")
+	if wm == null or not wm.has_method("is_calibrated") or not bool(wm.call("is_calibrated")) or not wm.has_method("get_surface_radius"):
+		if not _world_math_error_logged:
+			_world_math_error_logged = true
+			push_error("Adam: WorldMath is missing or not calibrated; refusing surface grounding.")
+		return null
+	return wm
+
+func _is_valid_radius(r: float) -> bool:
+	return is_finite(r) and r > 0.0
+
+func _query_surface_radius(wm: Node, dir: Vector3) -> float:
+	var raw_r: Variant = planet.get_surface_radius(dir) if (planet and planet.has_method("get_surface_radius")) else wm.call("get_surface_radius", dir)
+	if not (raw_r is float or raw_r is int):
+		return NAN
+	var r: float = float(raw_r)
+	if not _is_valid_radius(r):
+		if not _world_math_error_logged:
+			_world_math_error_logged = true
+			push_error("Adam: Invalid surface radius returned from WorldMath (non-finite or <= 0.0).")
+		return NAN
+	return r
+
 func _place_on_surface() -> void:
+	var wm: Node = _get_world_math()
+	if wm == null:
+		moving = false
+		velocity = Vector3.ZERO
+		return
 	var up := SphericalGravity.get_up_vector(global_position)
-	if planet and planet.has_method("get_surface_radius"):
-		global_position = up * (planet.get_surface_radius(up) + 0.15)
-	else:
-		global_position = up * (SphericalGravity.PLANET_RADIUS + 0.15)
+	var surface_radius: float = _query_surface_radius(wm, up)
+	if not _is_valid_radius(surface_radius):
+		moving = false
+		velocity = Vector3.ZERO
+		return
+	var target_pos: Vector3 = up * (surface_radius + 0.15)
+	if not target_pos.is_finite():
+		moving = false
+		velocity = Vector3.ZERO
+		return
+	global_position = target_pos
 	_align_to_surface(up)
 
 func _align_to_surface(up: Vector3) -> void:
@@ -125,19 +163,41 @@ func is_manual_control_active() -> bool:
 	return _manual_timer > 0.0
 
 func _physics_process(delta: float) -> void:
+	var wm: Node = _get_world_math()
+	if wm == null:
+		moving = false
+		velocity = Vector3.ZERO
+		return
 	var up := SphericalGravity.get_up_vector(global_position)
-	var surface_radius := SphericalGravity.PLANET_RADIUS
-	if planet and planet.has_method("get_surface_radius"):
-		surface_radius = planet.get_surface_radius(up)
 	var tangent := target_direction.slide(up).normalized()
 	if moving and tangent.length_squared() > 0.001:
 		var speed := run_speed if running else walk_speed
 		var step := tangent * speed * delta
-		var next_pos := (global_position + step).normalized()
-		global_position = next_pos * surface_radius
-		_align_to_surface(next_pos)
+		var next_dir := (global_position + step).normalized()
+		var next_surface_radius: float = _query_surface_radius(wm, next_dir)
+		if not _is_valid_radius(next_surface_radius):
+			moving = false
+			velocity = Vector3.ZERO
+			return
+		var next_pos: Vector3 = next_dir * next_surface_radius
+		if not next_pos.is_finite():
+			moving = false
+			velocity = Vector3.ZERO
+			return
+		global_position = next_pos
+		_align_to_surface(next_dir)
 	else:
-		global_position = up * surface_radius
+		var current_surface_radius: float = _query_surface_radius(wm, up)
+		if not _is_valid_radius(current_surface_radius):
+			moving = false
+			velocity = Vector3.ZERO
+			return
+		var hold_pos: Vector3 = up * current_surface_radius
+		if not hold_pos.is_finite():
+			moving = false
+			velocity = Vector3.ZERO
+			return
+		global_position = hold_pos
 		_align_to_surface(up)
 	velocity = Vector3.ZERO
 	if _manual_timer > 0.0:

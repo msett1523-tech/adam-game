@@ -3,15 +3,12 @@ extends Node3D
 
 signal quality_changed(preset_name: String)
 
-const RADIUS: float = 30000.0
 const MAX_HEIGHT: float = 290.0
 const OCEAN_OFFSET: float = 0.0
 
 enum Quality { LOW, MEDIUM, HIGH }
 
 var current_quality: Quality = Quality.MEDIUM
-var _noise_continental := FastNoiseLite.new()
-var _noise_detail := FastNoiseLite.new()
 var _noise_moisture := FastNoiseLite.new()
 
 var _terrain_material := StandardMaterial3D.new()
@@ -39,18 +36,6 @@ func _ready() -> void:
 	apply_quality(Quality.MEDIUM)
 
 func _setup_noise() -> void:
-	_noise_continental.seed = 4201
-	_noise_continental.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise_continental.frequency = 0.00028
-	_noise_continental.fractal_type = FastNoiseLite.FRACTAL_FBM
-	_noise_continental.fractal_octaves = 4
-
-	_noise_detail.seed = 9001
-	_noise_detail.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise_detail.frequency = 0.0014
-	_noise_detail.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_noise_detail.fractal_octaves = 3
-
 	_noise_moisture.seed = 1337
 	_noise_moisture.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise_moisture.frequency = 0.00038
@@ -68,8 +53,8 @@ func _setup_materials() -> void:
 
 func _create_ocean() -> void:
 	var sphere := SphereMesh.new()
-	sphere.radius = RADIUS + OCEAN_OFFSET
-	sphere.height = (RADIUS + OCEAN_OFFSET) * 2.0
+	sphere.radius = WorldMath.PLANET_RADIUS + OCEAN_OFFSET
+	sphere.height = (WorldMath.PLANET_RADIUS + OCEAN_OFFSET) * 2.0
 	sphere.radial_segments = 64
 	sphere.rings = 32
 	_ocean_mesh = MeshInstance3D.new()
@@ -125,8 +110,11 @@ func get_elevation(unit_dir: Vector3) -> float:
 func get_surface_radius(unit_dir: Vector3) -> float:
 	return WorldMath.get_surface_radius(unit_dir)
 
+func get_surface_normal(unit_dir: Vector3) -> Vector3:
+	return WorldMath.get_surface_normal(unit_dir)
+
 func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
-	var p := unit_dir * RADIUS
+	var p := unit_dir * WorldMath.PLANET_RADIUS
 	var moist: float = _noise_moisture.get_noise_3d(p.x, p.y, p.z) * 0.5 + 0.5
 	if elev < -45.0:
 		return Color(0.05, 0.19, 0.30)
@@ -166,7 +154,7 @@ func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float,
 			var cube_pt: Vector3 = face_up + u * axis_a + v * axis_b
 			var unit_dir: Vector3 = cube_pt.normalized()
 			var elev: float = get_elevation(unit_dir)
-			verts.append(unit_dir * (RADIUS + elev))
+			verts.append(unit_dir * get_surface_radius(unit_dir))
 			cols.append(_get_biome_color(elev, unit_dir))
 
 	for y in range(res):
