@@ -122,6 +122,7 @@ func _make_forest_mesh() -> Mesh:
 	var leaves := StandardMaterial3D.new()
 	leaves.albedo_color = Color(0.17, 0.34, 0.11)
 	leaves.roughness = 0.92
+	leaves.vertex_color_use_as_albedo = true
 
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.16
@@ -176,6 +177,7 @@ func _make_bush_mesh() -> Mesh:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.19, 0.34, 0.12)
 	material.roughness = 0.95
+	material.vertex_color_use_as_albedo = true
 	var offsets: Array[Vector3] = [
 		Vector3(0.0, 0.42, 0.0),
 		Vector3(-0.38, 0.30, 0.16),
@@ -212,6 +214,7 @@ func _make_grass_mesh() -> Mesh:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.37, 0.49, 0.16)
 	mat.roughness = 1.0
+	mat.vertex_color_use_as_albedo = true
 	st.set_material(mat)
 	for blade in range(7):
 		var angle := float(blade) * TAU / 7.0
@@ -358,6 +361,31 @@ func _species_biome_weight(species: String, biome: int) -> float:
 				WorldMath.VegetationBiome.MOUNTAIN: return 0.025
 	return 0.0
 
+func _biome_instance_tint(species: String, biome: int, rng: RandomNumberGenerator) -> Color:
+	var tint := Color.WHITE
+	match species:
+		"tree":
+			match biome:
+				WorldMath.VegetationBiome.FOREST: tint = Color(0.82, 0.94, 0.78)
+				WorldMath.VegetationBiome.GRASSLAND: tint = Color(0.96, 0.98, 0.78)
+				WorldMath.VegetationBiome.FOOTHILL: tint = Color(0.90, 0.90, 0.80)
+		"bush":
+			match biome:
+				WorldMath.VegetationBiome.BEACH: tint = Color(0.94, 0.91, 0.76)
+				WorldMath.VegetationBiome.FOREST: tint = Color(0.80, 0.94, 0.76)
+				WorldMath.VegetationBiome.GRASSLAND: tint = Color(0.96, 0.98, 0.78)
+				WorldMath.VegetationBiome.FOOTHILL: tint = Color(0.88, 0.90, 0.78)
+				WorldMath.VegetationBiome.MOUNTAIN: tint = Color(0.82, 0.86, 0.78)
+		"grass":
+			match biome:
+				WorldMath.VegetationBiome.BEACH: tint = Color(0.98, 0.91, 0.70)
+				WorldMath.VegetationBiome.FOREST: tint = Color(0.80, 0.94, 0.74)
+				WorldMath.VegetationBiome.GRASSLAND: tint = Color(0.98, 1.0, 0.78)
+				WorldMath.VegetationBiome.FOOTHILL: tint = Color(0.90, 0.88, 0.76)
+				WorldMath.VegetationBiome.MOUNTAIN: tint = Color(0.82, 0.86, 0.78)
+	var variation := rng.randf_range(0.94, 1.06)
+	return Color(tint.r * variation, tint.g * variation, tint.b * variation, 1.0)
+
 func _cell_for(position: Vector3, cell_size: float) -> Vector3i:
 	return Vector3i(floori(position.x / cell_size), floori(position.y / cell_size), floori(position.z / cell_size))
 
@@ -465,6 +493,7 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 	print("%s mesh validation: %s, %d surfaces, %d points." % [instance.name, source_mesh.get_class(), source_mesh.get_surface_count(), points.size()])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = source_mesh
 	mm.instance_count = points.size()
 	for i in range(points.size()):
@@ -477,6 +506,7 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 		var scale_value := rng.randf_range(min_scale, max_scale)
 		basis = basis.scaled(Vector3(scale_value, scale_value, scale_value))
 		mm.set_instance_transform(i, Transform3D(basis, position))
+		mm.set_instance_color(i, _biome_instance_tint(String(instance.name).to_lower().replace("multimesh", "").replace("tree", "tree").replace("bush", "bush").replace("grass", "grass"), int(entry.biome), rng))
 	instance.multimesh = mm
 	instance.visibility_range_begin = 0.0
 	instance.visibility_range_end = visibility_end
