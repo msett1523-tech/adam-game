@@ -375,7 +375,10 @@ func restore_state(state: Dictionary) -> bool:
 	pregnant = bool(state.get("pregnant", false))
 	gestation_remaining = maxf(0.0, float(state.get("gestation_remaining", 0.0)))
 	harvested = bool(state.get("harvested", false))
-	global_position = restored_position
+	if is_inside_tree():
+		global_position = restored_position
+	else:
+		position = restored_position
 	var direction_value: Variant = state.get("target_direction", global_position.normalized())
 	_target_direction = direction_value.normalized() if direction_value is Vector3 and direction_value.is_finite() else global_position.normalized()
 	_rng.state = int(state.get("rng_state", 1))
