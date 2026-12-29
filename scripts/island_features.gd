@@ -59,8 +59,7 @@ func _create_streams() -> void:
 		for step in range(41):
 			var t := float(step) / 40.0
 			var p := start.lerp(finish, t)
-			var bend := Vector2(-sin(a + 1.1), cos(a + 1.1)) * sin(t * PI) * (5.0 + float(i) * 2.0)
-			points.append(p + bend)
+			points.append(p)
 		_ribbon(points, 2.4 if i == 1 else 1.8, _water, "Stream_%d" % (i + 1), 0.24)
 
 func _create_trails() -> void:
