@@ -131,7 +131,7 @@ func _run() -> void:
 	# Full high-quality build proves the one-acre target is actually reachable, not just configured.
 	await vegetation.call("_rebuild_for_quality", 2)
 	var generated_total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
-	_check(bool(vegetation.get("generation_complete")) and generated_total == 3080, "HIGH quality one-acre generation completes exactly 1,102 vegetation instances")
+	_check(bool(vegetation.get("generation_complete")) and generated_total == 3080, "HIGH quality one-acre generation completes exactly 3,080 vegetation instances")
 	var grass_multimesh := vegetation.get("_grass_instance") as MultiMeshInstance3D
 	_check(grass_multimesh != null and grass_multimesh.multimesh != null and grass_multimesh.multimesh.use_colors, "Biome-specific instance colors are enabled in the rendered MultiMesh")
 
