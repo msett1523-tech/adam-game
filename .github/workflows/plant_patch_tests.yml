@@ -13,6 +13,9 @@ on:
       - "scripts/world_math.gd"
       - "data/asset_manifest.json"
       - "tests/test_plant_patches.gd"
+      - "tests/test_plant_registry.gd"
+      - "tests/test_foliage_streamer.gd"
+      - "docs/PLANT_PATCH_SYSTEM.md"
       - "project.godot"
   workflow_dispatch:
 
