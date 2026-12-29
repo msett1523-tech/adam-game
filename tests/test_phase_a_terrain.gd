@@ -73,7 +73,9 @@ func _run_all() -> void:
 
 	# 4. Ocean antipode
 	var ocean_d: Vector3 = Vector3(0.0, -0.35, -0.94).normalized()
-	_check(int(wm.call("get_land_region", ocean_d)) == -1 and float(wm.call("get_elevation", ocean_d)) < 0.0, "Ocean antipode region -1 & elev < 0")
+	var dry_base_elevation: float = float(wm.call("get_elevation", ocean_d))
+	var dry_base_radius: float = float(wm.call("get_surface_radius", ocean_d))
+	_check(int(wm.call("get_land_region", ocean_d)) == -1 and absf(dry_base_elevation) < 0.0001 and absf(dry_base_radius - R) < 0.0001, "Ocean region has a dry solid base at reference radius")
 	_check(not bool(wm.call("is_lowland_suitable", ocean_d)), "Ocean unsuitable for lowland")
 
 	# 5. Exact geodesic cave clearance (0.0 m, 17.5 m, 18.5 m)
@@ -91,6 +93,13 @@ func _run_all() -> void:
 	var planet_node: Node3D = planet_script.new()
 	root.add_child(planet_node)
 	await process_frame
+	var collision_chunks := 0
+	for child in planet_node.get_children():
+		if child is MeshInstance3D and child.get_child_count() > 0:
+			for collision_child in child.get_children():
+				if collision_child is StaticBody3D:
+					collision_chunks += 1
+	_check(collision_chunks > 0, "Terrain chunks have static collision bodies", "(got %d)" % collision_chunks)
 	var seams: Array[Vector3] = [
 		Vector3(1.0, 1.0, 0.0).normalized(),
 		Vector3(0.0, 1.0, 1.0).normalized(),
