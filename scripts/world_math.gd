@@ -76,7 +76,7 @@ func get_elevation(dir: Vector3) -> float:
 	# Three shallow stream valleys cut from the outer mountain slope toward the coast.
 	var stream_valley := 0.0
 	for i in range(3):
-		var a := -0.72 + float(i) * 0.72
+		var a := 2.45 + float(i) * 0.85
 		var start := _mountain_center() + Vector2(cos(a), sin(a)) * 18.0
 		var end := Vector2(cos(a + 1.1), sin(a + 1.1)) * 188.0
 		var ab := end - start
