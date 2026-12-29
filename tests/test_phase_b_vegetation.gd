@@ -134,6 +134,8 @@ func _run() -> void:
 	_check(bool(vegetation.get("generation_complete")) and generated_total == 3080, "HIGH quality one-acre generation completes exactly 3,080 vegetation instances")
 	var grass_multimesh := vegetation.get("_grass_instance") as MultiMeshInstance3D
 	_check(grass_multimesh != null and grass_multimesh.multimesh != null and grass_multimesh.multimesh.use_colors, "Biome-specific instance colors are enabled in the rendered MultiMesh")
+	var tree_mesh: Mesh = vegetation.get("_forest_mesh")
+	_check(tree_mesh != null and tree_mesh.get_surface_count() == 10, "Broadleaf tree mesh has a trunk and nine overlapping crown lobes")
 
 	vegetation.queue_free()
 	await process_frame
