@@ -66,9 +66,9 @@ func _create_landmark(data: Dictionary, index: int) -> void:
 	if direction.angle_to(original) > 0.000001:
 		var final_lat := rad_to_deg(asin(direction.y))
 		var final_lon := rad_to_deg(atan2(direction.x, direction.z))
-		print("%s nudged from %.4f, %.4f to %.4f, %.4f (elevation %.2f m, land region %d)" % [data.id, data.lat, data.lon, final_lat, final_lon, elevation, WorldMath.get_land_region(direction)])
+		print("%s nudged from %.4f, %.4f to %.4f, %.4f (elevation %.2f m, land region %d)" % [data.id, data.x, data.z, final_lat, final_lon, elevation, WorldMath.get_land_region(direction)])
 	else:
-		print("%s verified at %.4f, %.4f (elevation %.2f m, land region %d)" % [data.id, data.lat, data.lon, elevation, WorldMath.get_land_region(direction)])
+		print("%s verified at %.4f, %.4f (elevation %.2f m, land region %d)" % [data.id, data.x, data.z, elevation, WorldMath.get_land_region(direction)])
 
 	var radius := WorldMath.get_surface_radius(direction)
 	var up := SphericalGravity.get_up_vector(direction * radius)
