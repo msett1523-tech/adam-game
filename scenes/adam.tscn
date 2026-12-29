@@ -1,4 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_adam"]
+radius = 0.32
+height = 1.9
 
 [ext_resource type="Script" path="res://scripts/adam.gd" id="1_adam"]
 [ext_resource type="Script" path="res://scripts/adam_needs.gd" id="2_needs"]
@@ -7,6 +11,10 @@
 
 [node name="Adam" type="CharacterBody3D"]
 script = ExtResource("1_adam")
+
+[node name="BodyCollision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.0, 0)
+shape = SubResource("CapsuleShape3D_adam")
 
 [node name="Needs" type="Node" parent="."]
 script = ExtResource("2_needs")
