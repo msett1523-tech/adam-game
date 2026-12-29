@@ -57,9 +57,22 @@ func _run() -> void:
 	_check(main_scene != null, "Main scene resource loads")
 	_check(load("res://scripts/planet_terrain.gd") != null, "Island terrain generator script loads")
 	_check(load("res://scripts/island_features.gd") != null, "Three-stream and trail generator script loads")
-	_check(load("res://scripts/natural_vegetation.gd") != null, "Dense island vegetation generator script loads")
-	# The separate runtime workflow launches the full scene. Keep this mathematical
-	# suite free of MeshInstance teardown so Godot's headless dummy renderer stays clean.
+	var vegetation_script: Script = load("res://scripts/natural_vegetation.gd")
+	_check(vegetation_script != null, "Dense island vegetation generator script loads")
+	# Run the actual island planter and wait for its complete medium-quality population.
+	var vegetation: Node3D = vegetation_script.new()
+	root.add_child(vegetation)
+	var waited_frames := 0
+	while not bool(vegetation.get("generation_complete")) and waited_frames < 3600:
+		await process_frame
+		waited_frames += 1
+	var tree_count := int(vegetation.get("tree_instance_count"))
+	var bush_count := int(vegetation.get("bush_instance_count"))
+	var grass_count := int(vegetation.get("grass_instance_count"))
+	_check(bool(vegetation.get("generation_complete")), "Island vegetation generation completes")
+	_check(tree_count >= 1100 and bush_count >= 2500 and grass_count >= 16000, "Full medium vegetation population is present (%d trees, %d bushes, %d grass clumps)" % [tree_count, bush_count, grass_count])
+	# Leave generated MultiMeshes alive until SceneTree shutdown; freeing them in the
+	# dummy renderer can produce false null-mesh teardown errors.
 
 	if failures > 0:
 		push_error("ISLAND VALIDATION FAILED: %d" % failures)
