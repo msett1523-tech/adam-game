@@ -75,10 +75,14 @@ func _create_trails() -> void:
 	var main := PackedVector2Array([
 		Vector2(-174, -22), Vector2(-145, -16), Vector2(-112, -9),
 		Vector2(-82, 2), Vector2(-48, 10), Vector2(-15, 17),
-		Vector2(18, 23), Vector2(48, 30), Vector2(75, 38),
-		Vector2(96, 49), Vector2(110, 40), Vector2(118, 28),
-		Vector2(142, 8), Vector2(150, 0)
+		Vector2(18, 23), Vector2(48, 20), Vector2(62, 12), Vector2(75, 0)
 	])
+	# Two broad switchback loops gradually tighten toward the summit, keeping the climb walkable.
+	for step in range(1, 49):
+		var t := float(step) / 48.0
+		var radius := lerpf(75.0, 3.0, t)
+		var angle := PI + TAU * 2.0 * t
+		main.append(Vector2(150.0, 0.0) + Vector2(cos(angle), sin(angle)) * radius)
 	_ribbon(main, 3.2, _path, "Island_Main_Trail", 0.32)
 	# A second cross-island route gives access to the southern forest and stream crossings.
 	var cross := PackedVector2Array([
