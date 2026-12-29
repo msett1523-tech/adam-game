@@ -53,7 +53,7 @@ func robustness(Patches, world: Node, species: Dictionary, sites: Array) -> void
 	expect(selected_paste.ok and p.selected_patch_id == selected_paste.patch_id, "paste selected cluster")
 	expect(p.move_selected(sites[2]).ok and p.rotate_selected(0.2).ok, "move and rotate selected cluster")
 	p.select_patch(a.patch_id)
-	var selected_before := p.selected_patch_id
+	var selected_before: int = p.selected_patch_id
 	expect(not p.select_patch(999) and p.selected_patch_id == selected_before, "invalid selection preserves current selection")
 
 	# Failure injected after some plants were already written.
