@@ -47,8 +47,10 @@ func direction_at_local(x: float, z: float) -> Vector3:
 
 func get_local_coordinates(dir: Vector3) -> Vector2:
 	var d := dir.normalized()
-	var denominator := maxf(d.dot(_island_center), 0.01)
-	return Vector2(d.dot(_east) / denominator * PLANET_RADIUS, d.dot(_north) / denominator * PLANET_RADIUS)
+	var forward := d.dot(_island_center)
+	if forward <= 0.0:
+		return Vector2(1000000.0, 1000000.0)
+	return Vector2(d.dot(_east) / forward * PLANET_RADIUS, d.dot(_north) / forward * PLANET_RADIUS)
 
 func get_land_region(dir: Vector3) -> int:
 	if not _ready_calibrated or not dir.is_finite() or dir.length_squared() < 0.000001:
