@@ -39,6 +39,27 @@ func push_subconscious_cue(cue: String) -> void:
 	else:
 		current_thought = "Something stirs at the edge of my attention."
 
+
+func receive_owner_message(message: String) -> String:
+	## Lightweight local dialogue bridge. This is not an external generative AI model.
+	var text := message.strip_edges().to_lower()
+	if text.is_empty():
+		return "ဘာပြောချင်တာလဲ။ ငါ နားထောင်နေတယ်။"
+	push_subconscious_cue(text)
+	if text.contains("နေကောင်း") or text.contains("ဘယ်လိုနေလဲ") or text.contains("how are you"):
+		return "ငါ အခု ဒီနေရာမှာ ရှိနေတယ်။ ငါ့အခြေအနေကိုလည်း စောင့်ကြည့်နေတယ်။ " + current_thought
+	if text.contains("ဘာလုပ်") or text.contains("ဘာလုပ်နေလဲ") or text.contains("what are you doing"):
+		return "အခု ငါ့လုပ်ဆောင်ချက်က " + current_action + " ပါ။ " + current_thought
+	if text.contains("စား") or text.contains("အစာ") or text.contains("food") or text.contains("hungry"):
+		return "အစာနဲ့ပတ်သက်ပြီး ငါ့အတွေးကို ပြောင်းလိုက်ပြီ။ " + current_thought
+	if text.contains("ရေ") or text.contains("သောက်") or text.contains("water") or text.contains("thirst"):
+		return "ရေလိုအပ်မှုကို သတိထားမိတယ်။ " + current_thought
+	if text.contains("အိပ်") or text.contains("နား") or text.contains("sleep") or text.contains("rest"):
+		return "နားဖို့လိုမလို ငါ့အခြေအနေကို စဉ်းစားနေတယ်။ " + current_thought
+	if text.contains("ကြောက်") or text.contains("လုံခြုံ") or text.contains("safe"):
+		return "လုံခြုံမှုကို အရေးထားမယ်။ " + current_thought
+	return "မင်းပြောတာကို ငါ လက်ခံရရှိတယ်။ ငါ့လက်ရှိအတွေးက — " + current_thought
+
 func _ready() -> void:
 	var clock := get_node_or_null("/root/SimulationClock")
 	if clock and not clock.is_connected("tick", _on_simulation_tick):
