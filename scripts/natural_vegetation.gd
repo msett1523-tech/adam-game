@@ -12,8 +12,8 @@ extends Node3D
 
 const QUALITY_COUNTS := {
 	0: {"forest": 650, "bush": 1400, "grass": 5000, "visibility": 650.0},
-	1: {"forest": 1300, "bush": 3000, "grass": 11000, "visibility": 650.0},
-	2: {"forest": 2200, "bush": 5000, "grass": 18000, "visibility": 650.0},
+	1: {"forest": 1800, "bush": 4500, "grass": 16000, "visibility": 650.0},
+	2: {"forest": 2800, "bush": 7000, "grass": 24000, "visibility": 650.0},
 }
 const TREE_CLUSTER_RADIUS_M: float = 145.0
 const BUSH_CLUSTER_RADIUS_M: float = 72.0
