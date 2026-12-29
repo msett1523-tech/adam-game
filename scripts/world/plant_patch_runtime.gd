@@ -98,7 +98,26 @@ func _view_direction() -> Vector3:
 func create_patch() -> Dictionary:
 	if patch_editor == null:
 		return _set_status_error("Plant editor is not ready")
-	var result := patch_editor.create_patch(_view_direction(), int(Time.get_unix_time_from_system()))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(Time.get_unix_time_from_system())
+	var origin := _view_direction()
+	var reference := Vector3.UP if absf(origin.y) < 0.9 else Vector3.RIGHT
+	var tangent_a := origin.cross(reference).normalized()
+	var tangent_b := origin.cross(tangent_a).normalized()
+	var max_angle := float(WorldMath.get_land_region_angular_radius(0))
+	var result: Dictionary = {"ok": false, "error_code": &"NO_VALID_SITE"}
+	for attempt in 512:
+		var azimuth := rng.randf_range(0.0, TAU)
+		var angle := acos(lerpf(1.0, cos(max_angle), rng.randf()))
+		var tangent := tangent_a * cos(azimuth) + tangent_b * sin(azimuth)
+		var candidate := (origin * cos(angle) + tangent * sin(angle)).normalized()
+		if WorldMath.get_land_region(candidate) != 0 or not WorldMath.is_lowland_suitable(candidate):
+			continue
+		result = patch_editor.create_patch(candidate, rng.randi())
+		if result.ok:
+			if camera_rig != null:
+				camera_rig.set("_target_dir", candidate)
+			break
 	if result.ok:
 		_status = "Created and selected patch %d (%d plants)" % [result.patch_id, result.plant_ids.size()]
 		_refresh_visuals()
