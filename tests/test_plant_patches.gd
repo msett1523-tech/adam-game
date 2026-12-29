@@ -1,3 +1,4 @@
+## Atomic rollback, invalid-input, cross-chunk persistence and cleanup regression coverage.
 extends SceneTree
 
 var failed := 0
