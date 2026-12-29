@@ -178,6 +178,11 @@ func _on_simulation_tick(delta: float, _tick_index: int, _world_seconds: float) 
 		var speed := run_speed if running else walk_speed
 		var step := tangent * speed * delta
 		var next_dir := (global_position + step).normalized()
+		if wm.has_method("get_land_region") and int(wm.call("get_land_region", next_dir)) < 0:
+			moving = false
+			velocity = Vector3.ZERO
+			current_action = "IslandEdge"
+			return
 		var next_surface_radius: float = _query_surface_radius(wm, next_dir)
 		if not _is_valid_radius(next_surface_radius):
 			moving = false
