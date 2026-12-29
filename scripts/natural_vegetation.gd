@@ -8,6 +8,7 @@ extends Node3D
 @export var seed: int = 8042026
 @export var max_attempts: int = 450000
 @export var generation_batch_size: int = 2500
+@export_range(300.0, 5000.0, 50.0) var local_world_radius_m: float = 1800.0
 
 const QUALITY_COUNTS := {
 	0: {"forest": 900, "bush": 2100, "grass": 7000, "visibility": 32000.0},
@@ -316,16 +317,14 @@ func get_quality_target_total(q: int) -> int:
 	return int(settings.forest) + int(settings.bush) + int(settings.grass)
 
 func _random_land_direction(rng: RandomNumberGenerator) -> Vector3:
-	var region := 0 if rng.randf() < 0.85 else rng.randi_range(1, 6)
-	var center: Vector3 = WorldMath.get_land_region_center(region)
-	var max_angle: float = WorldMath.get_land_region_angular_radius(region)
-	if center.length_squared() < 0.5 or max_angle <= 0.0:
-		return Vector3.ZERO
+	# Autonomous planter expands outward from Adam inside one bounded circular play area.
+	var center: Vector3 = adam.global_position.normalized() if adam != null and adam.global_position.length_squared() > 1.0 else WorldMath.MAIN_CENTER.normalized()
 	var reference := Vector3.UP if absf(center.y) < 0.9 else Vector3.RIGHT
 	var tangent_a := center.cross(reference).normalized()
 	var tangent_b := center.cross(tangent_a).normalized()
-	var cos_angle := lerpf(1.0, cos(max_angle), rng.randf())
-	var angle := acos(clampf(cos_angle, -1.0, 1.0))
+	# sqrt(random) gives even area density while covering the centre-to-edge rings.
+	var radius_m := sqrt(rng.randf()) * maxf(local_world_radius_m, 100.0)
+	var angle := radius_m / WorldMath.PLANET_RADIUS
 	var azimuth := rng.randf_range(0.0, TAU)
 	return (center * cos(angle) + (tangent_a * cos(azimuth) + tangent_b * sin(azimuth)) * sin(angle)).normalized()
 
@@ -456,7 +455,7 @@ func _sample_clustered_points(
 			if cluster_remaining > 0:
 				cluster_remaining -= 1
 			continue
-		var world_position := direction * (surface_radius - 0.35)
+		var world_position := direction * (surface_radius + 0.02)
 		if _has_spacing_conflict(world_position, own_spatial, min_spacing, min_spacing):
 			if cluster_remaining > 0:
 				cluster_remaining -= 1
@@ -505,7 +504,7 @@ func _configure_multimesh(instance: MultiMeshInstance3D, source_mesh: Mesh, poin
 		var entry: Dictionary = points[i]
 		var direction: Vector3 = entry.direction
 		var position: Vector3 = entry.position
-		var up := SphericalGravity.get_up_vector(position)
+		var up: Vector3 = WorldMath.get_surface_normal(direction)
 		var yaw := rng.randf_range(0.0, TAU)
 		var basis := WorldMath.get_alignment_basis(up, yaw)
 		var scale_value := rng.randf_range(min_scale, max_scale)
