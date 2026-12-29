@@ -3,16 +3,16 @@ extends Node3D
 ## and each tree's local +Y is aligned to the exact radial gravity-up vector.
 
 const LANDMARKS: Array[Dictionary] = [
-	{"id":"T01","name":"Dawn Banyan","lat":22.8,"lon":3.2,"scale":1.15,"height":17.0},
-	{"id":"T02","name":"Cave Watcher","lat":19.6,"lon":-3.4,"scale":1.05,"height":15.5},
-	{"id":"T03","name":"Skyward Giant","lat":28.4,"lon":-6.5,"scale":1.25,"height":21.0},
-	{"id":"T04","name":"Golden Canopy","lat":15.8,"lon":8.4,"scale":1.12,"height":16.5},
-	{"id":"T05","name":"East Isle Oak","lat":14.5,"lon":44.6,"scale":1.18,"height":17.5},
-	{"id":"T06","name":"West Isle Pine","lat":-5.8,"lon":-48.3,"scale":1.16,"height":18.0},
-	{"id":"T07","name":"South Atoll Tree","lat":-38.3,"lon":163.6,"scale":1.22,"height":16.0},
-	{"id":"T08","name":"Mist Isle Ancient","lat":31.3,"lon":-139.8,"scale":1.14,"height":19.0},
-	{"id":"T09","name":"Sunset Isle Titan","lat":-18.7,"lon":111.1,"scale":1.12,"height":18.5},
-	{"id":"T10","name":"North Spire","lat":58.2,"lon":-159.8,"scale":1.20,"height":20.0},
+	{"id":"T01","name":"Dawn Banyan","x":-135.0,"z":-100.0,"scale":1.15,"height":17.0},
+	{"id":"T02","name":"Cave Watcher","x":-100.0,"z":80.0,"scale":1.05,"height":15.5},
+	{"id":"T03","name":"Skyward Giant","x":-70.0,"z":10.0,"scale":1.25,"height":21.0},
+	{"id":"T04","name":"Golden Canopy","x":-20.0,"z":-80.0,"scale":1.12,"height":16.5},
+	{"id":"T05","name":"East Isle Oak","x":25.0,"z":105.0,"scale":1.18,"height":17.5},
+	{"id":"T06","name":"West Isle Pine","x":60.0,"z":70.0,"scale":1.16,"height":18.0},
+	{"id":"T07","name":"South Grove Tree","x":85.0,"z":-70.0,"scale":1.22,"height":16.0},
+	{"id":"T08","name":"Mist Grove Ancient","x":-150.0,"z":20.0,"scale":1.14,"height":19.0},
+	{"id":"T09","name":"Sunset Isle Titan","x":10.0,"z":150.0,"scale":1.12,"height":18.5},
+	{"id":"T10","name":"North Spire","x":150.0,"z":-15.0,"scale":1.20,"height":20.0},
 ]
 
 var landmark_world_positions: Dictionary = {}
@@ -41,11 +41,6 @@ func _process(delta: float) -> void:
 		pivot.rotation.z = sin(_elapsed * 0.42 + phase) * 0.025
 		pivot.rotation.x = cos(_elapsed * 0.31 + phase * 1.7) * 0.018
 
-func _lat_lon_to_direction(lat_deg: float, lon_deg: float) -> Vector3:
-	var lat := deg_to_rad(lat_deg)
-	var lon := deg_to_rad(lon_deg)
-	return Vector3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon)).normalized()
-
 func _find_nearest_dry_direction(original: Vector3) -> Vector3:
 	if WorldMath.get_elevation(original) > 0.0:
 		return original
@@ -62,7 +57,7 @@ func _find_nearest_dry_direction(original: Vector3) -> Vector3:
 	return original
 
 func _create_landmark(data: Dictionary, index: int) -> void:
-	var original := _lat_lon_to_direction(float(data.lat), float(data.lon))
+	var original := WorldMath.direction_at_local(float(data.x), float(data.z))
 	var direction := _find_nearest_dry_direction(original)
 	var elevation := WorldMath.get_elevation(direction)
 	if elevation <= 0.0:
