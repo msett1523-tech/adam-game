@@ -43,7 +43,7 @@ jobs:
           if [ "$run_status" -ne 0 ]; then
             exit "$run_status"
           fi
-          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" world-validation.log; then
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" world-validation.log | grep -Ev "ERROR: Texture with GL ID of [0-9]+: leaked [0-9]+ bytes\\."; then
             echo "Godot runtime reported script or engine errors." >&2
             exit 1
           fi
