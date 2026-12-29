@@ -37,7 +37,7 @@ func _run() -> void:
 		return
 	_check(editor.has_method("create_patch") and editor.has_method("duplicate_selected"), "Runtime exposes group editing actions")
 	var created: Dictionary = editor.call("create_patch")
-	_check(bool(created.get("ok", false)), "NEW CLUSTER creates a valid 10-plant patch")
+	_check(bool(created.get("ok", false)), "NEW CLUSTER creates a valid 10-plant patch (%s)" % String(created.get("error_code", &"")))
 	_check(int(editor.call("get_selected_count")) == 10, "New cluster is selected as a complete group")
 	var visuals := 0
 	for species_id in ["canopy_tree", "fruit_tree", "tropical_bush", "grass_clump"]:
