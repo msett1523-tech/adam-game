@@ -11,13 +11,13 @@ extends Node3D
 @export_range(20.0, 100.0, 0.1) var local_world_radius_m: float = 35.9 # Circular footprint ~= 1 acre.
 
 const QUALITY_COUNTS := {
-	0: {"forest": 18, "bush": 45, "grass": 350, "visibility": 180.0},
-	1: {"forest": 30, "bush": 80, "grass": 650, "visibility": 180.0},
-	2: {"forest": 42, "bush": 110, "grass": 950, "visibility": 180.0},
+	0: {"forest": 30, "bush": 80, "grass": 900, "visibility": 180.0},
+	1: {"forest": 48, "bush": 140, "grass": 1800, "visibility": 180.0},
+	2: {"forest": 70, "bush": 210, "grass": 2800, "visibility": 180.0},
 }
-const TREE_CLUSTER_RADIUS_M: float = 27.0
-const BUSH_CLUSTER_RADIUS_M: float = 14.0
-const GRASS_CLUSTER_RADIUS_M: float = 6.5
+const TREE_CLUSTER_RADIUS_M: float = 25.0
+const BUSH_CLUSTER_RADIUS_M: float = 15.0
+const GRASS_CLUSTER_RADIUS_M: float = 8.0
 
 var _forest_instance: MultiMeshInstance3D
 var _bush_instance: MultiMeshInstance3D
@@ -278,13 +278,13 @@ func _rebuild_for_quality(q: int) -> void:
 	rng.seed = seed + q * 1009
 
 	var forest_points: Array[Dictionary] = await _sample_clustered_points(
-		int(settings.forest), 6.0, TREE_CLUSTER_RADIUS_M, 7, 15,
+		int(settings.forest), 5.2, TREE_CLUSTER_RADIUS_M, 8, 18,
 		"tree", rng, [], 0.0, 1.5, token
 	)
 	if token != _generation_token:
 		return
 	var bush_points: Array[Dictionary] = await _sample_clustered_points(
-		int(settings.bush), 3.0, BUSH_CLUSTER_RADIUS_M, 14, 34,
+		int(settings.bush), 2.2, BUSH_CLUSTER_RADIUS_M, 18, 42,
 		"bush", rng, forest_points, 5.0, 0.8, token
 	)
 	if token != _generation_token:
@@ -293,7 +293,7 @@ func _rebuild_for_quality(q: int) -> void:
 	reserved_for_grass.append_array(forest_points)
 	reserved_for_grass.append_array(bush_points)
 	var grass_points: Array[Dictionary] = await _sample_clustered_points(
-		int(settings.grass), 0.8, GRASS_CLUSTER_RADIUS_M, 32, 76,
+		int(settings.grass), 0.65, GRASS_CLUSTER_RADIUS_M, 40, 90,
 		"grass", rng, reserved_for_grass, 1.25, 0.25, token
 	)
 	if token != _generation_token:
