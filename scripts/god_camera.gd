@@ -67,8 +67,8 @@ func _pan_local_focus(rel: Vector2) -> void:
 	var ref := Vector3.UP if absf(up.y) < 0.92 else Vector3.RIGHT
 	var right := up.cross(ref).normalized()
 	var forward := right.cross(up).normalized()
-	var scale_factor := clampf(_altitude / 220.0, 0.25, 4.0)
-	var metres_per_pixel := 0.0018 * scale_factor
+	var scale_factor := clampf(_altitude / 95.0, 0.2, 2.8)
+	var metres_per_pixel := 0.12 * scale_factor
 	var tangent := (-right * rel.x + forward * rel.y) * metres_per_pixel
 	var candidate := (up + tangent / WorldMath.PLANET_RADIUS).normalized()
 	if adam != null and adam.global_position.length_squared() > 1.0:
