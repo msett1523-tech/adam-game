@@ -5,7 +5,7 @@ const CAVE_SCRIPT = preload("res://scripts/procedural_cave.gd")
 var cave_world_position: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
-	var direction := WorldMath.CAVE_SURFACE_DIR.normalized()
+	var direction := WorldMath.direction_at_local(126.0, 34.0)
 	var region := WorldMath.get_land_region(direction)
 	var elevation := WorldMath.get_elevation(direction)
 	if region < 0 or elevation <= 0.0:
