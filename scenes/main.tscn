@@ -56,7 +56,7 @@ adam = NodePath("../Adam")
 current = true
 fov = 58.0
 near = 0.5
-far = 65000.0
+far = 6000.0
 
 [node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("planet", "god_camera", "sky_controller", "sun_light", "adam", "animal_system", "plant_editor")]
 script = ExtResource("4_hud")
