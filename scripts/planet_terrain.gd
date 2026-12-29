@@ -5,7 +5,7 @@ signal quality_changed(preset_name: String)
 
 const MAX_HEIGHT: float = 290.0
 const OCEAN_OFFSET: float = 0.0
-const DRY_WORLD: bool = true
+const DRY_WORLD: bool = false
 
 enum Quality { LOW, MEDIUM, HIGH }
 
