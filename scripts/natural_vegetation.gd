@@ -11,9 +11,9 @@ extends Node3D
 @export_range(100.0, 250.0, 1.0) var local_world_radius_m: float = 192.0
 
 const QUALITY_COUNTS := {
-	0: {"forest": 450, "bush": 1400, "grass": 5000, "visibility": 650.0},
-	1: {"forest": 1100, "bush": 4500, "grass": 16000, "visibility": 650.0},
-	2: {"forest": 1500, "bush": 7000, "grass": 24000, "visibility": 650.0},
+	0: {"forest": 450, "bush": 1300, "grass": 5000, "visibility": 650.0},
+	1: {"forest": 1100, "bush": 2500, "grass": 16000, "visibility": 650.0},
+	2: {"forest": 1500, "bush": 3000, "grass": 24000, "visibility": 650.0},
 }
 const TREE_CLUSTER_RADIUS_M: float = 145.0
 const BUSH_CLUSTER_RADIUS_M: float = 72.0
@@ -305,8 +305,10 @@ func _rebuild_for_quality(q: int) -> void:
 	tree_instance_count = forest_points.size()
 	bush_instance_count = bush_points.size()
 	grass_instance_count = grass_points.size()
-	generation_complete = true
 	var total := tree_instance_count + bush_instance_count + grass_instance_count
+	generation_complete = tree_instance_count >= int(settings.forest) and bush_instance_count >= int(settings.bush) and grass_instance_count >= int(settings.grass)
+	if not generation_complete:
+		push_warning("Vegetation target incomplete: %d / %d instances." % [total, get_quality_target_total(q)])
 	print("Vegetation quality %d complete: %d trees, %d bushes, %d grass clumps (%d / %d target)." % [
 		q, tree_instance_count, bush_instance_count, grass_instance_count, total,
 		int(settings.forest) + int(settings.bush) + int(settings.grass)
