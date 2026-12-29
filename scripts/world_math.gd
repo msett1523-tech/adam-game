@@ -109,12 +109,14 @@ func get_moisture(dir: Vector3) -> float:
 func get_vegetation_biome(dir: Vector3) -> int:
 	if get_land_region(dir) < 0:
 		return VegetationBiome.OCEAN
+	var p := get_local_coordinates(dir)
 	var e := get_elevation(dir)
-	if e < 4.0: return VegetationBiome.BEACH
-	if e < 55.0: return VegetationBiome.FOREST if get_moisture(dir) >= 0.48 else VegetationBiome.GRASSLAND
-	if e < 100.0: return VegetationBiome.FOOTHILL
-	if e < 145.0: return VegetationBiome.MOUNTAIN
-	return VegetationBiome.ALPINE
+	if p.length() > ISLAND_RADIUS_M - 17.0:
+		return VegetationBiome.BEACH
+	if e >= 145.0: return VegetationBiome.ALPINE
+	if e >= 115.0: return VegetationBiome.MOUNTAIN
+	if e >= 78.0: return VegetationBiome.FOOTHILL
+	return VegetationBiome.FOREST if get_moisture(dir) >= 0.48 else VegetationBiome.GRASSLAND
 
 func is_vegetation_suitable(dir: Vector3) -> bool:
 	if get_land_region(dir) < 0 or is_inside_cave_clearance(dir):
@@ -137,7 +139,7 @@ func is_vegetation_suitable(dir: Vector3) -> bool:
 	return get_surface_normal(dir).dot(dir.normalized()) >= 0.78
 
 func is_lowland_suitable(dir: Vector3) -> bool:
-	return is_vegetation_suitable(dir) and get_elevation(dir) >= 4.0 and get_elevation(dir) <= 35.0
+	return is_vegetation_suitable(dir) and get_local_coordinates(dir).length() < ISLAND_RADIUS_M - 18.0 and get_elevation(dir) <= 55.0
 
 func is_inside_cave_clearance(_dir: Vector3) -> bool:
 	return false
