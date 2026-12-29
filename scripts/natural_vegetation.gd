@@ -316,14 +316,15 @@ func get_quality_target_total(q: int) -> int:
 	var settings: Dictionary = QUALITY_COUNTS.get(q, QUALITY_COUNTS[1])
 	return int(settings.forest) + int(settings.bush) + int(settings.grass)
 
-func _random_land_direction(rng: RandomNumberGenerator) -> Vector3:
-	# Autonomous planter expands outward from Adam inside one bounded circular play area.
+func _random_land_direction(rng: RandomNumberGenerator, progress: float = -1.0) -> Vector3:
+	# Autonomous planter expands in concentric bands from Adam toward the local boundary.
 	var center: Vector3 = adam.global_position.normalized() if adam != null and adam.global_position.length_squared() > 1.0 else WorldMath.MAIN_CENTER.normalized()
 	var reference := Vector3.UP if absf(center.y) < 0.9 else Vector3.RIGHT
 	var tangent_a := center.cross(reference).normalized()
 	var tangent_b := center.cross(tangent_a).normalized()
-	# sqrt(random) gives even area density while covering the centre-to-edge rings.
-	var radius_m := sqrt(rng.randf()) * maxf(local_world_radius_m, 100.0)
+	var radius_limit := maxf(local_world_radius_m, 100.0)
+	var radius_m := sqrt(rng.randf()) * radius_limit if progress < 0.0 else lerpf(35.0, radius_limit, sqrt(clampf(progress, 0.0, 1.0))) + rng.randf_range(-28.0, 28.0)
+	radius_m = clampf(radius_m, 20.0, radius_limit)
 	var angle := radius_m / WorldMath.PLANET_RADIUS
 	var azimuth := rng.randf_range(0.0, TAU)
 	return (center * cos(angle) + (tangent_a * cos(azimuth) + tangent_b * sin(azimuth)) * sin(angle)).normalized()
@@ -433,7 +434,7 @@ func _sample_clustered_points(
 	var cluster_remaining := 0
 	while accepted.size() < target_count and attempts < max_attempts:
 		attempts += 1
-		var direction := _random_land_direction(rng) if cluster_remaining <= 0 else _random_cluster_direction(cluster_center, cluster_radius, rng)
+		var direction := _random_land_direction(rng, float(accepted.size()) / maxf(float(target_count), 1.0)) if cluster_remaining <= 0 else _random_cluster_direction(cluster_center, cluster_radius, rng)
 		if direction.length_squared() < 0.5:
 			continue
 		if not WorldMath.is_vegetation_suitable(direction):
