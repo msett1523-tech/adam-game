@@ -2,7 +2,7 @@ name: ADAM Phase A terrain test suite
 
 on:
   push:
-    branches: ["fix/phase-a-terrain-sot"]
+    branches: ["fix/phase-a-terrain-sot", "feature/plant-patch-atomic-workflow"]
     paths:
       - ".github/workflows/phase_a_terrain_tests.yml"
       - "scripts/world_math.gd"
