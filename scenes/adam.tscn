@@ -1,19 +1,13 @@
 [gd_scene load_steps=6 format=3]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_adam"]
-radius = 0.32
-height = 1.9
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_adam"]
-radius = 0.32
-height = 1.9
-
 [ext_resource type="Script" path="res://scripts/adam.gd" id="1_adam"]
 [ext_resource type="Script" path="res://scripts/adam_needs.gd" id="2_needs"]
 [ext_resource type="Script" path="res://scripts/adam_brain.gd" id="3_brain"]
 [ext_resource type="Script" path="res://scripts/adam_inventory.gd" id="4_inventory"]
 
-
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_adam"]
+radius = 0.32
+height = 1.9
 
 [node name="Adam" type="CharacterBody3D"]
 script = ExtResource("1_adam")
