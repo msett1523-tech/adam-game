@@ -42,6 +42,16 @@ func _build_meshes() -> void:
 	_meshes["grass_clump"] = helper.call("_make_grass_mesh")
 	_meshes["wild_flower"] = _make_flower_mesh()
 	helper.free()
+	for species_id in _meshes.keys():
+		var source: Variant = _meshes[species_id]
+		if not source is Mesh or source.get_surface_count() <= 0:
+			var fallback := SphereMesh.new()
+			fallback.radius = 1.0 if species_id in ["canopy_tree", "fruit_tree"] else 0.55
+			fallback.height = fallback.radius * 2.0
+			fallback.radial_segments = 8
+			fallback.rings = 5
+			_meshes[species_id] = fallback
+			push_warning("PlantPatchRuntime: using fallback mesh for %s." % species_id)
 
 func _make_flower_mesh() -> Mesh:
 	var root := ArrayMesh.new()
@@ -237,10 +247,14 @@ func _refresh_visuals() -> void:
 		by_species[species_id].append({"id": int(info.id), "position": info.position, "scale": float(info.scale), "yaw": float(info.yaw), "selected": selected_ids.has(int(info.id))})
 	for species_id in by_species:
 		var entries: Array = by_species[species_id]
+		var source_mesh: Variant = _meshes.get(species_id)
+		if not source_mesh is Mesh:
+			push_warning("PlantPatchRuntime: skipped invalid mesh for %s." % species_id)
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _meshes[species_id]
+		mm.mesh = source_mesh
 		mm.instance_count = entries.size()
 		for i in entries.size():
 			var entry: Dictionary = entries[i]
