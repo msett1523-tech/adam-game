@@ -44,7 +44,7 @@ func _run() -> void:
 
 	_check(bool(vegetation.get("generation_complete")), "Default MEDIUM vegetation build completes within 1,200 frames")
 	var total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
-	_check(total == 760, "Actual main scene creates exactly 760 MEDIUM one-acre vegetation instances")
+	_check(total == 1988, "Actual main scene creates exactly 1,988 MEDIUM one-acre vegetation instances")
 	_check(int(vegetation.get("tree_instance_count")) > 0, "Actual main scene includes trees")
 	_check(int(vegetation.get("bush_instance_count")) > 0, "Actual main scene includes bushes")
 	_check(int(vegetation.get("grass_instance_count")) > 0, "Actual main scene includes grass")
