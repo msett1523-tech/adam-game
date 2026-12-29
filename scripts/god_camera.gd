@@ -10,6 +10,7 @@ extends Node3D
 const MIN_ALTITUDE: float = 12.0
 const MAX_ALTITUDE: float = 1200.0
 const DEFAULT_ALTITUDE: float = 220.0
+const LOCAL_PLAY_RADIUS_M: float = 1800.0
 var _target_dir: Vector3 = Vector3(0.0, 0.35, 0.94).normalized()
 var _altitude: float = DEFAULT_ALTITUDE
 var _target_altitude: float = DEFAULT_ALTITUDE
@@ -69,7 +70,15 @@ func _pan_local_focus(rel: Vector2) -> void:
 	var scale_factor := clampf(_altitude / 220.0, 0.25, 4.0)
 	var metres_per_pixel := 0.0018 * scale_factor
 	var tangent := (-right * rel.x + forward * rel.y) * metres_per_pixel
-	_target_dir = (up + tangent / WorldMath.PLANET_RADIUS).normalized()
+	var candidate := (up + tangent / WorldMath.PLANET_RADIUS).normalized()
+	if adam != null and adam.global_position.length_squared() > 1.0:
+		var center := adam.global_position.normalized()
+		var max_angle := LOCAL_PLAY_RADIUS_M / WorldMath.PLANET_RADIUS
+		var angle := center.angle_to(candidate)
+		if angle > max_angle:
+			var tangent_from_center := (candidate - center * cos(angle)).normalized()
+			candidate = (center * cos(max_angle) + tangent_from_center * sin(max_angle)).normalized()
+	_target_dir = candidate
 
 func _process(delta: float) -> void:
 	_altitude = lerpf(_altitude, _target_altitude, clampf(delta * 7.0, 0.0, 1.0))
