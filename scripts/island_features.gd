@@ -9,8 +9,10 @@ func _ready() -> void:
 	_water.roughness = 0.18
 	_water.metallic = 0.04
 	_water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_path.albedo_color = Color(0.43, 0.34, 0.22)
 	_path.roughness = 1.0
+	_path.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_create_streams()
 	_create_trails()
 
@@ -25,20 +27,26 @@ func _ribbon(points: PackedVector2Array, width: float, material: Material, name_
 	if points.size() < 2:
 		return
 	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for i in range(points.size()):
 		var before: Vector2 = points[maxi(0, i - 1)]
 		var after: Vector2 = points[mini(points.size() - 1, i + 1)]
 		var tangent := (after - before).normalized()
 		var side := Vector2(-tangent.y, tangent.x) * width * 0.5
-		vertices.append(_surface(points[i] + side, lift))
-		vertices.append(_surface(points[i] - side, lift))
+		var left_point := points[i] + side
+		var right_point := points[i] - side
+		vertices.append(_surface(left_point, lift))
+		vertices.append(_surface(right_point, lift))
+		normals.append(WorldMath.get_surface_normal(_dir(left_point)))
+		normals.append(WorldMath.get_surface_normal(_dir(right_point)))
 		if i < points.size() - 1:
 			var base := i * 2
 			indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
