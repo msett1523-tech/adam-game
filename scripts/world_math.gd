@@ -109,9 +109,8 @@ func get_vegetation_biome(dir: Vector3) -> int:
 		return VegetationBiome.OCEAN
 	var e := get_elevation(dir)
 	if e < 4.0: return VegetationBiome.BEACH
-	if e < 22.0: return VegetationBiome.GRASSLAND
-	if e < 72.0: return VegetationBiome.FOREST
-	if e < 115.0: return VegetationBiome.FOOTHILL
+	if e < 55.0: return VegetationBiome.FOREST if get_moisture(dir) >= 0.48 else VegetationBiome.GRASSLAND
+	if e < 100.0: return VegetationBiome.FOOTHILL
 	if e < 145.0: return VegetationBiome.MOUNTAIN
 	return VegetationBiome.ALPINE
 
