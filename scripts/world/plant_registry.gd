@@ -387,8 +387,12 @@ func save_deltas(path: String) -> Dictionary:
 		payload.put_float(float(healths[slot]))
 		payload.put_float(float(ages[slot]))
 		payload.put_u8(int(growth_stages[slot]))
-		payload.put_u8(int(flags[slot]))
-		payload.put_u16(0) # reserved
+		# Preserve the current chunk separately from the stable plant ID's origin chunk.
+		# Bit 7 marks the extended v1 record; bits 4..6 hold the upper 3 chunk bits.
+		var current_cid := int(chunk_ids[slot])
+		var encoded_flags := (int(flags[slot]) & 0x0F) | (((current_cid >> 16) & 0x07) << 4) | 0x80
+		payload.put_u8(encoded_flags)
+		payload.put_u16(current_cid & 0xFFFF)
 
 	var payload_bytes := payload.data_array
 	var crc := _crc32(payload_bytes)
@@ -497,8 +501,13 @@ func load_deltas(path: String) -> Dictionary:
 		var hp := sp.get_float()
 		var age_s := sp.get_float()
 		var growth := sp.get_u8()
-		var f := sp.get_u8()
-		var _reserved := sp.get_u16()
+		var encoded_flags := sp.get_u8()
+		var reserved := sp.get_u16()
+		var cid := (pid >> 16) & 0xFFFFFF
+		var f := encoded_flags
+		if (encoded_flags & 0x80) != 0:
+			cid = (reserved & 0xFFFF) | (((encoded_flags >> 4) & 0x07) << 16)
+			f = encoded_flags & 0x0F
 		if pid < 0 or record_ids.has(pid) or sidx >= loaded_species.size():
 			auto_save_paused = true
 			return {"ok": false, "error_code": &"SAVE_CORRUPT", "reason": "Invalid ID, duplicate ID, or species index."}
@@ -512,7 +521,7 @@ func load_deltas(path: String) -> Dictionary:
 		records.append({
 			"id": pid, "species": loaded_species[sidx], "position": pos,
 			"scale": scl, "yaw": yaw, "health": hp, "age": age_s,
-			"growth": growth, "flags": f, "chunk_id": (pid >> 16) & 0xFFFFFF,
+			"growth": growth, "flags": f, "chunk_id": cid,
 		})
 	var before := snapshot()
 	for rec in records:
