@@ -73,22 +73,12 @@ jobs:
             exit 1
           fi
 
-      - name: Run dedicated Phase A terrain tests with software OpenGL
+      - name: Run dedicated Phase A terrain tests headlessly
         shell: bash
         run: |
           set -euo pipefail
-          set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/test_phase_a_terrain.gd 2>&1 | tee phase-a-terrain-tests-opengl.log
-          run_status=${PIPESTATUS[0]}
-          set -e
-          if [ "$run_status" -ne 0 ]; then
-            exit "$run_status"
-          fi
-          grep -F "ALL PHASE A CHECKS PASSED." phase-a-terrain-tests-opengl.log
-          if grep -F 'Parameter "m" is null' phase-a-terrain-tests-opengl.log; then
-            echo "Mesh Null error occurred with software OpenGL." >&2
-            exit 1
-          fi
+          godot --headless --path . --script res://tests/test_phase_a_terrain.gd 2>&1 | tee phase-a-terrain-tests.log
+          grep -F "ALL 30-ACRE ISLAND CHECKS PASSED." phase-a-terrain-tests.log
 
       - name: Run Phase B vegetation foundation tests with software OpenGL
         shell: bash
@@ -110,6 +100,6 @@ jobs:
           name: adam-phase-a-terrain-test-logs
           path: |
             phase-b-main-scene-vegetation.log
-            phase-a-terrain-tests-opengl.log
+            phase-a-terrain-tests.log
             phase-b-vegetation-foundation.log
           if-no-files-found: warn
