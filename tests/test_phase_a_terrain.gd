@@ -27,7 +27,7 @@ func _run() -> void:
 	_check(int(wm.call("get_land_region", center)) == 0, "One main island exists at the spawn region")
 	_check(int(wm.call("get_land_region", -center)) == -1, "No opposite-side second island exists")
 	_check(float(wm.call("get_elevation", -center)) == 0.0, "Ocean foundation remains solid at sea radius")
-	var mountain_dir: Vector3 = wm.call("direction_at_local", 132.0, 8.0)
+	var mountain_dir: Vector3 = wm.call("direction_at_local", 150.0, 0.0)
 	var mountain_height := float(wm.call("get_elevation", mountain_dir))
 	_check(mountain_height > 130.0, "High mountain is placed near the outer edge")
 	_check(int(wm.call("get_land_region", mountain_dir)) == 0, "Mountain remains inside the island boundary")
@@ -36,7 +36,7 @@ func _run() -> void:
 	var stream_checks := 0
 	for i in range(3):
 		var a := 2.45 + float(i) * 0.85
-		var start := Vector2(132.0, 8.0) + Vector2(cos(a), sin(a)) * 18.0
+		var start := Vector2(150.0, 0.0) + Vector2(cos(a), sin(a)) * 18.0
 		var finish := Vector2(cos(a + 1.1), sin(a + 1.1)) * 188.0
 		var p := start.lerp(finish, 0.65)
 		var d: Vector3 = wm.call("direction_at_local", p.x, p.y)
