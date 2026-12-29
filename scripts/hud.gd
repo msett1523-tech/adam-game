@@ -7,6 +7,7 @@ extends CanvasLayer
 @export var sun_light: DirectionalLight3D
 @export var adam: Node3D
 @export var animal_system: Node
+@export var plant_editor: Node
 
 var _stats_label: Label
 var _thought_label: Label
@@ -14,6 +15,7 @@ var _inventory_label: Label
 var _need_bars: Dictionary = {}
 var _sun_btn: Button
 var _focus_btn: Button
+var _plant_status: Label
 
 func _ready() -> void:
 	var root := Control.new()
@@ -87,6 +89,30 @@ func _ready() -> void:
 	_add_action_btn(animal_controls, "BREED", "breed_nearest_pair")
 	_add_action_btn(animal_controls, "HARVEST", "harvest_nearest_carcass")
 
+	var plant_controls := HBoxContainer.new()
+	plant_controls.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	plant_controls.offset_top = -180
+	plant_controls.offset_bottom = -132
+	plant_controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	plant_controls.add_theme_constant_override("separation", 6)
+	root.add_child(plant_controls)
+	_add_plant_btn(plant_controls, "NEW CLUSTER", "create_patch")
+	_add_plant_btn(plant_controls, "SELECT", "select_nearest_patch")
+	_add_plant_btn(plant_controls, "COPY", "copy_selected")
+	_add_plant_btn(plant_controls, "PASTE", "paste_selected")
+	_add_plant_btn(plant_controls, "DUPLICATE", "duplicate_selected")
+	_add_plant_btn(plant_controls, "MOVE", "move_selected")
+	_add_plant_btn(plant_controls, "ROTATE 15°", "rotate_selected")
+	_add_plant_btn(plant_controls, "DELETE", "delete_selected")
+	_plant_status = Label.new()
+	_plant_status.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_plant_status.offset_top = -211
+	_plant_status.offset_bottom = -184
+	_plant_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_plant_status.add_theme_font_size_override("font_size", 14)
+	_plant_status.add_theme_color_override("font_color", Color(0.95, 0.88, 0.62))
+	root.add_child(_plant_status)
+
 func _add_btn(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -104,6 +130,25 @@ func _add_action_btn(parent: Node, text: String, method_name: String) -> Button:
 	button.pressed.connect(func(): _run_animal_action(method_name))
 	parent.add_child(button)
 	return button
+
+
+func _add_plant_btn(parent: Node, text: String, method_name: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(105, 44)
+	button.add_theme_font_size_override("font_size", 11)
+	button.pressed.connect(func(): _run_plant_action(method_name))
+	parent.add_child(button)
+	return button
+
+func _run_plant_action(method_name: String) -> void:
+	if plant_editor == null or not plant_editor.has_method(method_name):
+		if _plant_status:
+			_plant_status.text = "Plant editor is unavailable"
+		return
+	var result: Variant = plant_editor.call(method_name)
+	if _plant_status:
+		_plant_status.text = String(plant_editor.call("get_status"))
 
 func _run_animal_action(method_name: String) -> void:
 	if animal_system == null or not animal_system.has_method(method_name):
@@ -132,6 +177,8 @@ func _toggle_focus() -> void:
 	_focus_btn.text = "WIDE VIEW" if focused else "FOCUS ADAM"
 
 func _process(_delta: float) -> void:
+	if _plant_status and plant_editor and plant_editor.has_method("get_status"):
+		_plant_status.text = String(plant_editor.call("get_status"))
 	if not adam:
 		return
 	var brain: Node = adam.get_node_or_null("Brain")

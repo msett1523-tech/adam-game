@@ -2,7 +2,7 @@ name: Build ADAM Android APK
 
 on:
   push:
-    branches: ["main", "fix/phase-a-terrain-sot"]
+    branches: ["main", "fix/phase-a-terrain-sot", "feature/plant-patch-atomic-workflow"]
     paths:
       - ".github/workflows/android_build.yml"
       - "project.godot"
