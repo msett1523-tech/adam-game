@@ -11,7 +11,7 @@ const MAX_SCALE: float = 1.5
 const JITTER_M: float = 0.6
 const MAX_PATCH_PLANTS: int = 30
 const MAX_OFFSET_M: float = 50.0
-const DEFAULT_MIX: Array[String] = ["canopy_tree", "canopy_tree", "fruit_tree", "tropical_bush", "grass_clump"]
+const DEFAULT_MIX: Array[String] = ["canopy_tree", "canopy_tree", "fruit_tree", "tropical_bush", "tropical_bush", "wild_flower", "wild_flower", "grass_clump", "grass_clump", "grass_clump"]
 
 var registry: PlantRegistry
 var species: Dictionary
