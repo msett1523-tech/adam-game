@@ -1,3 +1,4 @@
+## 100k-record packed-array and delta persistence regression.
 extends SceneTree
 
 func _init() -> void:
