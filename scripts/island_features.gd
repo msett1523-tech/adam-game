@@ -69,8 +69,8 @@ func _create_trails() -> void:
 		Vector2(-174, -22), Vector2(-145, -16), Vector2(-112, -9),
 		Vector2(-82, 2), Vector2(-48, 10), Vector2(-15, 17),
 		Vector2(18, 23), Vector2(48, 30), Vector2(75, 38),
-		Vector2(96, 49), Vector2(110, 66), Vector2(118, 84),
-		Vector2(126, 101), Vector2(132, 119), Vector2(136, 139)
+		Vector2(96, 49), Vector2(110, 40), Vector2(118, 28),
+		Vector2(124, 17), Vector2(132, 8)
 	])
 	_ribbon(main, 3.2, _path, "Island_Main_Trail", 0.32)
 	# A second cross-island route gives access to the southern forest and stream crossings.
