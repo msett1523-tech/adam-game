@@ -1,5 +1,5 @@
 extends Node3D
-## Cubed-sphere terrain with distance-based LOD, biomes, ocean, and graphics presets.
+## Quality-scaled cubed-sphere terrain with shared WorldMath elevation and dry-world mode.
 
 signal quality_changed(preset_name: String)
 
@@ -111,9 +111,6 @@ func get_elevation(unit_dir: Vector3) -> float:
 
 func get_surface_radius(unit_dir: Vector3) -> float:
 	return WorldMath.get_surface_radius(unit_dir)
-
-func get_surface_normal(unit_dir: Vector3) -> Vector3:
-	return WorldMath.get_surface_normal(unit_dir)
 
 func get_surface_normal(unit_dir: Vector3) -> Vector3:
 	return WorldMath.get_surface_normal(unit_dir)
