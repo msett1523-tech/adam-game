@@ -215,6 +215,8 @@ func _init() -> void:
 	expect(Patches.new(PlantRegistry.new(), species, steep).check("canopy_tree", sites[0]) == &"SLOPE_TOO_STEEP", "slope rejected")
 
 	robustness(Patches, world, species, sites)
+	steep.free()
+	world.free()
 
 	print("RESULT: PASS" if failed == 0 else "RESULT: FAIL (%d failed)" % failed)
 	quit(0 if failed == 0 else 1)

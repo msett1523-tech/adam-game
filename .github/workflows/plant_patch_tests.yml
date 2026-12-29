@@ -9,6 +9,7 @@ on:
       - "scripts/world/plant_placer.gd"
       - "scripts/world/foliage_streamer.gd"
       - "scripts/world/plant_patches.gd"
+      - "scripts/planet_terrain.gd"
       - "scripts/world_math.gd"
       - "data/asset_manifest.json"
       - "tests/test_plant_patches.gd"
