@@ -1,15 +1,18 @@
 extends Node3D
-## Orbital view plus a close, smoothly tracked view of Adam.
+## Local playable-area camera. It never frames the whole planet.
+## One-finger drag pans the local focus over the spherical surface; pinch/wheel zoom
+## is clamped to a local altitude range. Adam focus remains available as a close view.
 
 @export var planet: Node3D
 @export var adam: Node3D
 @onready var cam: Camera3D = $Camera3D
 
-const MIN_ALTITUDE: float = 2.5
-const MAX_ALTITUDE: float = 22000.0
+const MIN_ALTITUDE: float = 12.0
+const MAX_ALTITUDE: float = 1200.0
+const DEFAULT_ALTITUDE: float = 220.0
 var _target_dir: Vector3 = Vector3(0.0, 0.35, 0.94).normalized()
-var _altitude: float = 9500.0
-var _target_altitude: float = 9500.0
+var _altitude: float = DEFAULT_ALTITUDE
+var _target_altitude: float = DEFAULT_ALTITUDE
 var _touches: Dictionary = {}
 var _last_pinch_dist: float = 0.0
 var focus_adam: bool = false
@@ -17,6 +20,8 @@ var _world_math_override: Node = null
 var _world_math_error_logged: bool = false
 
 func _ready() -> void:
+	if adam != null and adam.global_position.length_squared() > 1.0:
+		_target_dir = adam.global_position.normalized()
 	_update_orbit()
 
 func toggle_adam_focus() -> bool:
@@ -25,7 +30,9 @@ func toggle_adam_focus() -> bool:
 
 func reset_orbit() -> void:
 	focus_adam = false
-	_target_altitude = 9500.0
+	_target_altitude = DEFAULT_ALTITUDE
+	if adam != null and adam.global_position.length_squared() > 1.0:
+		_target_dir = adam.global_position.normalized()
 
 func get_altitude() -> float:
 	return _altitude
@@ -41,7 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_touches[event.index] = event.position
 		if _touches.size() == 1 and not focus_adam:
-			_rotate_around_planet(event.relative)
+			_pan_local_focus(event.relative)
 		elif _touches.size() >= 2:
 			var keys := _touches.keys()
 			var d: float = _touches[keys[0]].distance_to(_touches[keys[1]])
@@ -54,21 +61,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			_target_altitude = clampf(_target_altitude * 1.18, MIN_ALTITUDE, MAX_ALTITUDE)
 
-func _rotate_around_planet(rel: Vector2) -> void:
-	var scale_factor: float = clampf(_altitude / 12000.0, 0.004, 1.0)
-	var sens: float = 0.0038 * scale_factor
-	var up := _target_dir
+func _pan_local_focus(rel: Vector2) -> void:
+	var up := _target_dir.normalized()
 	var ref := Vector3.UP if absf(up.y) < 0.92 else Vector3.RIGHT
 	var right := up.cross(ref).normalized()
 	var forward := right.cross(up).normalized()
-	_target_dir = (_target_dir - right * rel.x * sens + forward * rel.y * sens).normalized()
+	var scale_factor := clampf(_altitude / 220.0, 0.25, 4.0)
+	var metres_per_pixel := 0.0018 * scale_factor
+	var tangent := (-right * rel.x + forward * rel.y) * metres_per_pixel
+	_target_dir = (up + tangent).normalized()
 
 func _process(delta: float) -> void:
 	_altitude = lerpf(_altitude, _target_altitude, clampf(delta * 7.0, 0.0, 1.0))
 	if focus_adam and adam:
 		var up: Vector3 = adam.get_surface_direction()
 		var face: Vector3 = adam.get_face_position()
-		var forward := -adam.global_basis.z
+		var forward: Vector3 = -adam.global_basis.z
 		if not up.is_finite() or up.length_squared() < 0.0001 or not face.is_finite() or not forward.is_finite():
 			return
 		var desired_pos := face + up * 1.1 + forward * 3.4
@@ -97,40 +105,27 @@ func _update_orbit() -> void:
 	var wm: Node = _get_world_math()
 	if wm == null:
 		return
-	var raw_terrain_r: Variant = planet.get_surface_radius(_target_dir) if (planet and planet.has_method("get_surface_radius")) else wm.call("get_surface_radius", _target_dir)
-	var raw_sea_r: Variant = wm.get("PLANET_RADIUS") if ("PLANET_RADIUS" in wm) else SphericalGravity.SEA_LEVEL
-	if not (raw_terrain_r is float or raw_terrain_r is int) or not (raw_sea_r is float or raw_sea_r is int):
-		if not _world_math_error_logged:
-			_world_math_error_logged = true
-			push_error("GodCamera: Non-numeric sea_r or terrain_r; skipping camera transform update.")
+	var direction := _target_dir.normalized()
+	var raw_terrain_r: Variant = planet.get_surface_radius(direction) if (planet and planet.has_method("get_surface_radius")) else wm.call("get_surface_radius", direction)
+	if not (raw_terrain_r is float or raw_terrain_r is int):
 		return
-	var terrain_r: float = float(raw_terrain_r)
-	var sea_r: float = float(raw_sea_r)
-	if not is_finite(sea_r) or sea_r <= 0.0 or not is_finite(terrain_r) or terrain_r <= 0.0:
-		if not _world_math_error_logged:
-			_world_math_error_logged = true
-			push_error("GodCamera: Non-finite or <= 0.0 sea_r/terrain_r; skipping camera transform update.")
+	var terrain_r := float(raw_terrain_r)
+	if not is_finite(terrain_r) or terrain_r <= 0.0:
 		return
-	var ground_r: float = maxf(sea_r, terrain_r)
-	if not is_finite(ground_r + _altitude):
+	var up: Vector3 = wm.call("get_surface_normal", direction) if wm.has_method("get_surface_normal") else direction
+	if not up.is_finite() or up.length_squared() < 0.0001:
 		return
-	var cam_pos := _target_dir * (ground_r + _altitude)
-	if not cam_pos.is_finite():
+	up = up.normalized()
+	var ref := Vector3.UP if absf(direction.y) < 0.92 else Vector3.RIGHT
+	var right := direction.cross(ref).normalized()
+	var tangent_forward := right.cross(direction).normalized()
+	if right.length_squared() < 0.0001 or tangent_forward.length_squared() < 0.0001:
 		return
-	var up := _target_dir
-	var ref := Vector3.UP if absf(up.y) < 0.95 else Vector3.FORWARD
-	if _altitude > 180.0:
-		cam.global_position = cam_pos
-		cam.look_at(Vector3.ZERO, ref)
-	else:
-		var right := up.cross(ref).normalized()
-		var horizon_fwd := right.cross(up).normalized()
-		var t: float = clampf(1.0 - (_altitude / 180.0), 0.0, 1.0)
-		var blended_fwd := (-up).lerp(horizon_fwd, t * 0.78).normalized()
-		if not blended_fwd.is_finite() or blended_fwd.length_squared() < 0.0001:
-			return
-		var look_target := cam_pos + blended_fwd * 100.0
-		if not look_target.is_finite():
-			return
-		cam.global_position = cam_pos
-		cam.look_at(look_target, up)
+	var focus_point := direction * terrain_r
+	# Camera stays above and behind the local focus. It never looks toward planet centre.
+	var cam_pos := focus_point + up * _altitude - tangent_forward * (_altitude * 0.72)
+	var look_target := focus_point + tangent_forward * (_altitude * 0.18)
+	if not cam_pos.is_finite() or not look_target.is_finite():
+		return
+	cam.global_position = cam_pos
+	cam.look_at(look_target, up)
