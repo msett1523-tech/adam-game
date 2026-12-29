@@ -22,8 +22,8 @@ static func validate_and_place(
 ) -> Dictionary:
 	var s_key := String(species_id)
 	# Hard checks (NEVER bypassed by force_god_override)
-	if registry == null or not manifest_plants.has(s_key):
-		return {"ok": false, "error_code": &"INVALID_SPECIES", "reason": "Unknown species_id.", "plant_id": -1, "snapped_pos": Vector3.ZERO}
+	if registry == null or not manifest_plants.has(s_key) or not manifest_plants[s_key] is Dictionary:
+		return {"ok": false, "error_code": &"INVALID_SPECIES", "reason": "Unknown or malformed species_id.", "plant_id": -1, "snapped_pos": Vector3.ZERO}
 	if not pos.is_finite() or pos.length_squared() < 0.000001:
 		return {"ok": false, "error_code": &"INVALID_POSITION", "reason": "Non-finite position.", "plant_id": -1, "snapped_pos": Vector3.ZERO}
 	if in_cave_exclusion:
