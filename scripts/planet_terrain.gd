@@ -27,8 +27,8 @@ const FACE_DIRS: Array[Vector3] = [
 	Vector3.BACK,
 ]
 
-var _active_res: int = 28
-var _subdiv_per_face: int = 2
+var _active_res: int = 160
+var _subdiv_per_face: int = 1
 
 func _ready() -> void:
 	_setup_noise()
@@ -69,20 +69,20 @@ func apply_quality(preset: Quality) -> void:
 	current_quality = preset
 	match preset:
 		Quality.LOW:
-			_subdiv_per_face = 2
-			_active_res = 40
+			_subdiv_per_face = 1
+			_active_res = 128
 			_ocean_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 			_ocean_material.albedo_color = Color(0.07, 0.31, 0.45, 1.0)
 			quality_changed.emit("LOW")
 		Quality.MEDIUM:
-			_subdiv_per_face = 3
-			_active_res = 48
+			_subdiv_per_face = 1
+			_active_res = 160
 			_ocean_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			_ocean_material.albedo_color = Color(0.06, 0.36, 0.50, 0.84)
 			quality_changed.emit("MEDIUM")
 		Quality.HIGH:
-			_subdiv_per_face = 4
-			_active_res = 56
+			_subdiv_per_face = 1
+			_active_res = 192
 			_ocean_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			_ocean_material.albedo_color = Color(0.05, 0.38, 0.53, 0.80)
 			quality_changed.emit("HIGH")
