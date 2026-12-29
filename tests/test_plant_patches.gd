@@ -19,6 +19,9 @@ class FailingRegistry extends PlantRegistry:
 	func set_species(plant_id: int, species_id: String, harvestable: bool) -> bool:
 		return false if _trip("type") else super(plant_id, species_id, harvestable)
 
+	func mark_removed(plant_id: int) -> bool:
+		return false if _trip("remove") else super(plant_id)
+
 	func next_player_plant_id(cid: int) -> int:
 		return -1 if _trip("id") else super(cid)
 
@@ -27,7 +30,7 @@ class FailingRegistry extends PlantRegistry:
 
 
 func state(p) -> Array:
-	return [p.registry.snapshot(), p.patches.duplicate(true)]
+	return [p.registry.snapshot(), p.patches.duplicate(true), p.selected_patch_id]
 
 
 func chunks_ok(reg: PlantRegistry) -> bool:
@@ -44,12 +47,16 @@ func robustness(Patches, world: Node, species: Dictionary, sites: Array) -> void
 	var p = Patches.new(FailingRegistry.new(), species, world)
 	var a: Dictionary = p.create_patch(sites[0], 1)
 	var pid: int = a.plant_ids[0]
+	expect(a.ok and p.selected_patch_id == a.patch_id, "new patch is selected as one group")
+	expect(p.copy_selected().size() == 10, "copy selected copies every living member")
+	var selected_before := p.selected_patch_id
+	expect(not p.select_patch(999) and p.selected_patch_id == selected_before, "invalid selection preserves current selection")
 
 	# Failure injected after some plants were already written.
-	for case in [["move", "move"], ["move", "rotate"], ["id", "paste"], ["record", "paste"], ["id", "add"], ["type", "type"]]:
+	for case in [["move", "move"], ["move", "rotate"], ["id", "paste"], ["record", "paste"], ["id", "add"], ["type", "type"], ["remove", "delete"]]:
 		var before := state(p)
 		p.registry.mode = case[0]
-		p.registry.after = 4 if case[1] in ["move", "rotate", "paste"] else 0
+		p.registry.after = 4 if case[1] in ["move", "rotate", "paste", "delete"] else 0
 		var result: Dictionary
 		match case[1]:
 			"move": result = p.move_patch(a.patch_id, sites[1])
@@ -57,6 +64,7 @@ func robustness(Patches, world: Node, species: Dictionary, sites: Array) -> void
 			"paste": result = p.paste(p.copy(a.patch_id), sites[1])
 			"add": result = p.add_plant(a.patch_id, "fruit_tree", sites[0])
 			"type": result = p.change_type(pid, "wild_flower")
+			"delete": result = p.delete_patch(a.patch_id)
 		p.registry.mode = ""
 		var wanted := &"PLACE_FAILED" if case[1] in ["paste", "add"] else &"EDIT_FAILED"
 		expect(not result.ok and result.error_code == wanted, "injection reached: %s %s (got %s)" % [case[0], case[1], result.get("error_code")])
@@ -177,6 +185,9 @@ func _init() -> void:
 	for pid in a.plant_ids:
 		unique[pid] = true
 	expect(unique.size() == 10, "plant ids are unique")
+	expect(p.select_patch(a.patch_id) and p.duplicate_selected(sites[2], 17).ok, "duplicate selected patch as a group")
+	expect(p.selected_patch_id != a.patch_id and p.copy_selected().size() == 10, "duplicated patch becomes selected")
+	p.select_patch(a.patch_id)
 	var other = Patches.new(PlantRegistry.new(), species, world)
 	other.create_patch(sites[0], 1)
 	expect(other.copy(1) == p.copy(1), "same seed gives same patch")

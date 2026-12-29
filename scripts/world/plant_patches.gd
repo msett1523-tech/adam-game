@@ -18,6 +18,7 @@ var species: Dictionary
 var world: Node
 var patches: Dictionary = {}
 var _next_patch_id: int = 1
+var selected_patch_id: int = -1
 
 
 func _init(p_registry: PlantRegistry, p_species: Dictionary, p_world: Node) -> void:
@@ -135,6 +136,7 @@ func paste(layout: Array, center: Vector3, variation_seed: int = -1) -> Dictiona
 	var patch_id := _next_patch_id
 	_next_patch_id += 1
 	patches[patch_id] = ids
+	selected_patch_id = patch_id
 	return {"ok": true, "error_code": &"", "patch_id": patch_id, "plant_ids": ids.duplicate()}
 
 
@@ -145,6 +147,55 @@ func duplicate_patch(patch_id: int, center: Vector3, variation_seed: int) -> Dic
 	if layout.is_empty():
 		return _fail(&"NOT_FOUND")
 	return paste(layout, center, variation_seed)
+
+
+## Selection is patch-level: selecting one patch selects all its living plant records.
+func select_patch(patch_id: int) -> bool:
+	if not _ready_to_edit() or _members(patch_id).is_empty():
+		return false
+	selected_patch_id = patch_id
+	return true
+
+
+func clear_selection() -> void:
+	selected_patch_id = -1
+
+
+func copy_selected() -> Array:
+	if selected_patch_id < 0:
+		return []
+	return copy(selected_patch_id)
+
+
+func paste_selected(center: Vector3, variation_seed: int = -1) -> Dictionary:
+	if selected_patch_id < 0:
+		return _fail(&"NOT_FOUND")
+	var layout := copy_selected()
+	if layout.is_empty():
+		return _fail(&"NOT_FOUND")
+	return paste(layout, center, variation_seed)
+
+
+func duplicate_selected(center: Vector3, variation_seed: int) -> Dictionary:
+	return paste_selected(center, variation_seed)
+
+
+func move_selected(center: Vector3) -> Dictionary:
+	if selected_patch_id < 0:
+		return _fail(&"NOT_FOUND")
+	return move_patch(selected_patch_id, center)
+
+
+func rotate_selected(angle: float) -> Dictionary:
+	if selected_patch_id < 0:
+		return _fail(&"NOT_FOUND")
+	return rotate_patch(selected_patch_id, angle)
+
+
+func delete_selected() -> Dictionary:
+	if selected_patch_id < 0:
+		return _fail(&"NOT_FOUND")
+	return delete_patch(selected_patch_id)
 
 
 ## Vector3.ZERO when the patch does not exist.
@@ -221,7 +272,26 @@ func delete_plant(plant_id: int) -> bool:
 		patches[patch_id].erase(plant_id)
 		if patches[patch_id].is_empty():
 			patches.erase(patch_id)
+			if selected_patch_id == patch_id:
+				selected_patch_id = -1
 	return true
+
+
+func delete_patch(patch_id: int) -> Dictionary:
+	if not _ready_to_edit():
+		return _fail(&"NOT_READY")
+	var ids := _members(patch_id)
+	if ids.is_empty():
+		return _fail(&"NOT_FOUND")
+	var before := registry.snapshot()
+	for plant_id in ids:
+		if not registry.mark_removed(plant_id):
+			registry.restore(before)
+			return _fail(&"EDIT_FAILED")
+	patches.erase(patch_id)
+	if selected_patch_id == patch_id:
+		selected_patch_id = -1
+	return {"ok": true, "error_code": &""}
 
 
 func add_plant(patch_id: int, species_id: String, dir: Vector3) -> Dictionary:
