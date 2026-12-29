@@ -2,7 +2,7 @@ name: Validate ADAM spherical world runtime
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feature/plant-patch-atomic-workflow"]
   workflow_dispatch:
 
 permissions:
