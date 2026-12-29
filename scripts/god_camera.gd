@@ -69,7 +69,7 @@ func _pan_local_focus(rel: Vector2) -> void:
 	var scale_factor := clampf(_altitude / 220.0, 0.25, 4.0)
 	var metres_per_pixel := 0.0018 * scale_factor
 	var tangent := (-right * rel.x + forward * rel.y) * metres_per_pixel
-	_target_dir = (up + tangent).normalized()
+	_target_dir = (up + tangent / WorldMath.PLANET_RADIUS).normalized()
 
 func _process(delta: float) -> void:
 	_altitude = lerpf(_altitude, _target_altitude, clampf(delta * 7.0, 0.0, 1.0))
