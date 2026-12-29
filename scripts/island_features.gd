@@ -50,7 +50,7 @@ func _ribbon(points: PackedVector2Array, width: float, material: Material, name_
 	add_child(node)
 
 func _create_streams() -> void:
-	var origin := Vector2(132.0, 8.0)
+	var origin := Vector2(150.0, 0.0)
 	for i in range(3):
 		var a := 2.45 + float(i) * 0.85
 		var start := origin + Vector2(cos(a), sin(a)) * 18.0
@@ -69,7 +69,7 @@ func _create_trails() -> void:
 		Vector2(-82, 2), Vector2(-48, 10), Vector2(-15, 17),
 		Vector2(18, 23), Vector2(48, 30), Vector2(75, 38),
 		Vector2(96, 49), Vector2(110, 40), Vector2(118, 28),
-		Vector2(124, 17), Vector2(132, 8)
+		Vector2(142, 8), Vector2(150, 0)
 	])
 	_ribbon(main, 3.2, _path, "Island_Main_Trail", 0.32)
 	# A second cross-island route gives access to the southern forest and stream crossings.
