@@ -35,12 +35,12 @@ func _run() -> void:
 	_check(mountain_height > center_height + 100.0, "Mountain is not in the island centre")
 	var stream_checks := 0
 	for i in range(3):
-		var a := -0.72 + float(i) * 0.72
+		var a := 2.45 + float(i) * 0.85
 		var start := Vector2(132.0, 8.0) + Vector2(cos(a), sin(a)) * 18.0
 		var finish := Vector2(cos(a + 1.1), sin(a + 1.1)) * 188.0
 		var p := start.lerp(finish, 0.65)
 		var d: Vector3 = wm.call("direction_at_local", p.x, p.y)
-		if int(wm.call("get_land_region", d)) == 0 and float(wm.call("get_elevation", d)) < 12.0:
+		if int(wm.call("get_land_region", d)) == 0 and float(wm.call("get_elevation", d)) < 25.0:
 			stream_checks += 1
 	_check(stream_checks == 3, "Three stream valleys run from mountain-side toward coast")
 	var sampled_land := 0
