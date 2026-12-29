@@ -118,10 +118,8 @@ func get_surface_normal(unit_dir: Vector3) -> Vector3:
 func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
 	var p := unit_dir * WorldMath.PLANET_RADIUS
 	var moist: float = _noise_moisture.get_noise_3d(p.x, p.y, p.z) * 0.5 + 0.5
-	if elev < -45.0:
-		return Color(0.05, 0.19, 0.30)
-	elif elev < -8.0:
-		return Color(0.10, 0.32, 0.42)
+	if WorldMath.get_land_region(unit_dir) < 0:
+		return Color(0.34, 0.30, 0.24) # Dry, solid base; water is never the ground.
 	elif elev < 8.0:
 		return Color(0.76, 0.69, 0.49)  # Sand / shore
 	elif elev < 85.0:
@@ -178,4 +176,6 @@ func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float,
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.mesh = st.commit()
 	mesh_inst.material_override = _terrain_material
+	# Give rendered ground a real static collision surface.
+	mesh_inst.create_trimesh_collision()
 	return mesh_inst
