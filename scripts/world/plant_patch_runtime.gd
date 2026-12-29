@@ -259,7 +259,8 @@ func _refresh_visuals() -> void:
 		for i in entries.size():
 			var entry: Dictionary = entries[i]
 			var pos: Vector3 = entry.position
-			var up := pos.normalized()
+			var surface_dir := pos.normalized()
+			var up: Vector3 = WorldMath.get_surface_normal(surface_dir)
 			var basis: Basis = WorldMath.get_alignment_basis(up, float(entry.yaw))
 			basis = basis.scaled(Vector3.ONE * float(entry.scale))
 			mm.set_instance_transform(i, Transform3D(basis, pos))
