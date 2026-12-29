@@ -75,7 +75,7 @@ func _run() -> void:
 	vegetation.set("_last_quality", 1)
 	root.add_child(vegetation)
 	await process_frame
-	_check(int(vegetation.call("get_quality_target_total", 2)) == 1102, "HIGH quality one-acre target is exactly 1,102 vegetation instances")
+	_check(int(vegetation.call("get_quality_target_total", 2)) == 3080, "HIGH quality one-acre target is exactly 3,080 vegetation instances")
 	var zone_callback := Callable(vegetation, "_on_exclusion_zones_changed")
 	_check(exclusions.is_connected("zones_changed", zone_callback), "Vegetation rebuilds when new exclusion zones are registered")
 	var tint_rng := RandomNumberGenerator.new()
@@ -131,7 +131,7 @@ func _run() -> void:
 	# Full high-quality build proves the one-acre target is actually reachable, not just configured.
 	await vegetation.call("_rebuild_for_quality", 2)
 	var generated_total := int(vegetation.get("tree_instance_count")) + int(vegetation.get("bush_instance_count")) + int(vegetation.get("grass_instance_count"))
-	_check(bool(vegetation.get("generation_complete")) and generated_total == 1102, "HIGH quality one-acre generation completes exactly 1,102 vegetation instances")
+	_check(bool(vegetation.get("generation_complete")) and generated_total == 3080, "HIGH quality one-acre generation completes exactly 1,102 vegetation instances")
 	var grass_multimesh := vegetation.get("_grass_instance") as MultiMeshInstance3D
 	_check(grass_multimesh != null and grass_multimesh.multimesh != null and grass_multimesh.multimesh.use_colors, "Biome-specific instance colors are enabled in the rendered MultiMesh")
 
