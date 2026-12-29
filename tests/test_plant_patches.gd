@@ -49,7 +49,7 @@ func robustness(Patches, world: Node, species: Dictionary, sites: Array) -> void
 	var pid: int = a.plant_ids[0]
 	expect(a.ok and p.selected_patch_id == a.patch_id, "new patch is selected as one group")
 	expect(p.copy_selected().size() == 10, "copy selected copies every living member")
-	var selected_paste := p.paste_selected(sites[1])
+	var selected_paste: Dictionary = p.paste_selected(sites[1])
 	expect(selected_paste.ok and p.selected_patch_id == selected_paste.patch_id, "paste selected cluster")
 	expect(p.move_selected(sites[2]).ok and p.rotate_selected(0.2).ok, "move and rotate selected cluster")
 	p.select_patch(a.patch_id)
@@ -79,7 +79,7 @@ func robustness(Patches, world: Node, species: Dictionary, sites: Array) -> void
 	# Successful whole-patch deletion removes every member and clears selection.
 	var doomed: Dictionary = p.create_patch(sites[2], 33)
 	expect(doomed.ok and p.select_patch(doomed.patch_id), "select patch for group deletion")
-	var deleted := p.delete_selected()
+	var deleted: Dictionary = p.delete_selected()
 	expect(deleted.ok and p.selected_patch_id == -1 and p.copy(doomed.patch_id).is_empty(), "delete selected patch as a group")
 	var all_removed := true
 	for removed_id in doomed.plant_ids:
