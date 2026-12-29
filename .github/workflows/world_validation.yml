@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path . --script res://tests/test_phase_a_terrain.gd 2>&1 | tee phase-a-terrain-tests.log
-          grep -F "ALL PHASE A CHECKS PASSED." phase-a-terrain-tests.log
+          grep -F "ALL 30-ACRE ISLAND CHECKS PASSED." phase-a-terrain-tests.log
 
       - name: Upload runtime and Phase A test logs
         if: always()
