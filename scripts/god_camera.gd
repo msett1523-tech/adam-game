@@ -1,16 +1,15 @@
 extends Node3D
-## Local playable-area camera. It never frames the whole planet.
-## One-finger drag pans the local focus over the spherical surface; pinch/wheel zoom
-## is clamped to a local altitude range. Adam focus remains available as a close view.
+## Google-Maps-style spherical world viewer.
+## One-finger drag pans across the planet; pinch/wheel zoom moves from ground level
+## to a regional and planetary overview. Adam focus remains available as a close view.
 
 @export var planet: Node3D
 @export var adam: Node3D
 @onready var cam: Camera3D = $Camera3D
 
 const MIN_ALTITUDE: float = 12.0
-const MAX_ALTITUDE: float = 260.0
+const MAX_ALTITUDE: float = 18000.0
 const DEFAULT_ALTITUDE: float = 95.0
-const LOCAL_PLAY_RADIUS_M: float = 205.0
 var _target_dir: Vector3 = Vector3(0.0, 0.35, 0.94).normalized()
 var _altitude: float = DEFAULT_ALTITUDE
 var _target_altitude: float = DEFAULT_ALTITUDE
@@ -67,17 +66,10 @@ func _pan_local_focus(rel: Vector2) -> void:
 	var ref := Vector3.UP if absf(up.y) < 0.92 else Vector3.RIGHT
 	var right := up.cross(ref).normalized()
 	var forward := right.cross(up).normalized()
-	var scale_factor := clampf(_altitude / 95.0, 0.2, 2.8)
-	var metres_per_pixel := 0.12 * scale_factor
+	var metres_per_pixel := clampf(_altitude * 0.006, 0.08, 110.0)
 	var tangent := (-right * rel.x + forward * rel.y) * metres_per_pixel
 	var candidate := (up + tangent / WorldMath.PLANET_RADIUS).normalized()
-	if adam != null and adam.global_position.length_squared() > 1.0:
-		var center := adam.global_position.normalized()
-		var max_angle := LOCAL_PLAY_RADIUS_M / WorldMath.PLANET_RADIUS
-		var angle := center.angle_to(candidate)
-		if angle > max_angle:
-			var tangent_from_center := (candidate - center * cos(angle)).normalized()
-			candidate = (center * cos(max_angle) + tangent_from_center * sin(max_angle)).normalized()
+
 	_target_dir = candidate
 
 func _process(delta: float) -> void:
