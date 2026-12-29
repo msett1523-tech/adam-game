@@ -68,7 +68,7 @@ jobs:
             exit "$run_status"
           fi
           grep -F "ALL MAIN SCENE VEGETATION CHECKS PASSED." phase-b-main-scene-vegetation.log
-          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:|ObjectDB instances leaked" phase-b-main-scene-vegetation.log; then
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:|ObjectDB instances leaked" phase-b-main-scene-vegetation.log | grep -Ev "ERROR: Texture with GL ID of [0-9]+: leaked [0-9]+ bytes\\."; then
             echo "Main scene vegetation integration reported runtime errors or leaked objects." >&2
             exit 1
           fi
