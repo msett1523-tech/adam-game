@@ -5,6 +5,7 @@ signal quality_changed(preset_name: String)
 
 const MAX_HEIGHT: float = 290.0
 const OCEAN_OFFSET: float = 0.0
+const DRY_WORLD: bool = true
 
 enum Quality { LOW, MEDIUM, HIGH }
 
@@ -32,7 +33,8 @@ var _subdiv_per_face: int = 2
 func _ready() -> void:
 	_setup_noise()
 	_setup_materials()
-	_create_ocean()
+	if not DRY_WORLD:
+		_create_ocean()
 	apply_quality(Quality.MEDIUM)
 
 func _setup_noise() -> void:
@@ -109,6 +111,9 @@ func get_elevation(unit_dir: Vector3) -> float:
 
 func get_surface_radius(unit_dir: Vector3) -> float:
 	return WorldMath.get_surface_radius(unit_dir)
+
+func get_surface_normal(unit_dir: Vector3) -> Vector3:
+	return WorldMath.get_surface_normal(unit_dir)
 
 func get_surface_normal(unit_dir: Vector3) -> Vector3:
 	return WorldMath.get_surface_normal(unit_dir)

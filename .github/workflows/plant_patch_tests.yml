@@ -1,0 +1,73 @@
+name: ADAM plant patch atomicity tests
+
+on:
+  push:
+    branches: ["feature/plant-patch-atomic-workflow"]
+    paths:
+      - ".github/workflows/plant_patch_tests.yml"
+      - "scripts/world/plant_registry.gd"
+      - "scripts/world/plant_placer.gd"
+      - "scripts/world/foliage_streamer.gd"
+      - "scripts/world/plant_patches.gd"
+      - "scripts/world_math.gd"
+      - "data/asset_manifest.json"
+      - "tests/test_plant_patches.gd"
+      - "project.godot"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adam-plant-patch-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plant-patch-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Import and parse project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+
+      - name: Run plant patch and registry regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          godot --headless --path . --script res://tests/test_plant_patches.gd 2>&1 | tee plant-patch-tests.log
+          run_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$run_status" -ne 0 ]; then
+            exit "$run_status"
+          fi
+          grep -F "RESULT: PASS" plant-patch-tests.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ObjectDB instances leaked" plant-patch-tests.log; then
+            echo "Plant patch regression suite reported script errors or leaked objects." >&2
+            exit 1
+          fi
+
+      - name: Upload plant patch test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adam-plant-patch-test-log
+          path: plant-patch-tests.log
+          if-no-files-found: warn
