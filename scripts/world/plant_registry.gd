@@ -122,6 +122,8 @@ func add_record(
 		return -1
 	if not is_finite(hp) or hp < 0.0 or hp > 1.0 or not is_finite(age_s) or age_s < 0.0:
 		return -1
+	if cid < 0 or cid > 0x7FFFF or FoliageStreamer.dir_to_chunk_id(pos.normalized()) != cid:
+		return -1
 	var sidx := register_species(species_id)
 	if sidx < 0 or sidx > 255:
 		return -1
@@ -146,7 +148,7 @@ func add_record(
 
 
 func next_player_plant_id(cid: int) -> int:
-	if cid < 0 or cid > 0xFFFFFF:
+	if cid < 0 or cid > 0x7FFFF:
 		return -1
 	var c := int(_chunk_player_counter.get(cid, 0))
 	if c >= 32768:
@@ -265,7 +267,14 @@ func restore(state: Dictionary) -> bool:
 		var pid := int(new_ids[slot])
 		var cid := int(new_chunks[slot])
 		var sidx := int(new_species_idx[slot])
+		var pos: Vector3 = new_positions[slot]
 		if new_id_map.has(pid) or sidx >= new_names.size():
+			return false
+		if not pos.is_finite() or pos.length_squared() < 0.000001 or FoliageStreamer.dir_to_chunk_id(pos.normalized()) != cid:
+			return false
+		if not is_finite(new_scales[slot]) or new_scales[slot] <= 0.0 or not is_finite(new_yaws[slot]):
+			return false
+		if not is_finite(new_healths[slot]) or new_healths[slot] < 0.0 or new_healths[slot] > 1.0 or not is_finite(new_ages[slot]) or new_ages[slot] < 0.0:
 			return false
 		new_id_map[pid] = slot
 		if not new_chunk_map.has(cid):
@@ -299,7 +308,10 @@ func _move_chunk(slot: int, new_cid: int) -> bool:
 		return false
 	var old_cid := int(chunk_ids[slot])
 	if old_cid == new_cid:
-		return true
+		if not _chunk_to_slots.has(old_cid):
+			return false
+		var same_slots: PackedInt32Array = _chunk_to_slots[old_cid]
+		return same_slots.has(slot)
 	if not _chunk_to_slots.has(old_cid):
 		return false
 	var old_slots: PackedInt32Array = _chunk_to_slots[old_cid]
@@ -503,9 +515,10 @@ func load_deltas(path: String) -> Dictionary:
 		var growth := sp.get_u8()
 		var encoded_flags := sp.get_u8()
 		var reserved := sp.get_u16()
-		var cid := (pid >> 16) & 0xFFFFFF
+		var cid := -1
 		var f := encoded_flags
-		if (encoded_flags & 0x80) != 0:
+		var has_current_chunk := (encoded_flags & 0x80) != 0
+		if has_current_chunk:
 			cid = (reserved & 0xFFFF) | (((encoded_flags >> 4) & 0x07) << 16)
 			f = encoded_flags & 0x0F
 		if pid < 0 or record_ids.has(pid) or sidx >= loaded_species.size():
@@ -517,6 +530,11 @@ func load_deltas(path: String) -> Dictionary:
 		if not is_finite(yaw) or not is_finite(hp) or hp < 0.0 or hp > 1.0 or not is_finite(age_s) or age_s < 0.0:
 			auto_save_paused = true
 			return {"ok": false, "error_code": &"SAVE_CORRUPT", "reason": "Invalid lifecycle values in record."}
+		if not has_current_chunk:
+			cid = FoliageStreamer.dir_to_chunk_id(pos.normalized())
+		if cid < 0 or cid > 0x7FFFF or FoliageStreamer.dir_to_chunk_id(pos.normalized()) != cid:
+			auto_save_paused = true
+			return {"ok": false, "error_code": &"SAVE_CORRUPT", "reason": "Stored chunk does not match plant position."}
 		record_ids[pid] = true
 		records.append({
 			"id": pid, "species": loaded_species[sidx], "position": pos,
