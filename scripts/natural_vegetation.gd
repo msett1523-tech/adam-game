@@ -144,14 +144,22 @@ func _make_forest_mesh() -> Mesh:
 		Vector3(-0.62, 3.12, 0.10),
 		Vector3(0.58, 3.28, 0.14),
 		Vector3(0.08, 3.18, -0.58),
-		Vector3(-0.08, 4.05, -0.05)
+		Vector3(-0.08, 4.05, -0.05),
+		Vector3(-0.55, 3.72, -0.48),
+		Vector3(0.54, 3.78, -0.42),
+		Vector3(0.48, 3.55, 0.55),
+		Vector3(-0.48, 3.62, 0.52)
 	]
 	var scales: Array[Vector3] = [
 		Vector3(1.0, 1.0, 1.0),
 		Vector3(0.78, 0.76, 0.82),
 		Vector3(0.82, 0.82, 0.76),
 		Vector3(0.76, 0.72, 0.80),
-		Vector3(0.72, 0.76, 0.72)
+		Vector3(0.72, 0.76, 0.72),
+		Vector3(0.66, 0.68, 0.70),
+		Vector3(0.70, 0.72, 0.68),
+		Vector3(0.68, 0.64, 0.72),
+		Vector3(0.64, 0.68, 0.66)
 	]
 	for i in range(offsets.size()):
 		var crown := SphereMesh.new()
