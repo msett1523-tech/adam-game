@@ -60,7 +60,7 @@ func get_land_region(dir: Vector3) -> int:
 
 func _mountain_center() -> Vector2:
 	# The mountain is deliberately near the eastern outer edge, never in the island centre.
-	return Vector2(132.0, 8.0)
+	return Vector2(150.0, 0.0)
 
 func get_elevation(dir: Vector3) -> float:
 	var p := get_local_coordinates(dir)
