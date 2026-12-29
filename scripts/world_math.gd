@@ -114,8 +114,9 @@ func get_elevation(dir: Vector3) -> float:
 	var d := dir.normalized()
 	var region := get_land_region(d)
 	if region < 0:
-		var ocean_noise := _elevation_noise.get_noise_3d(d.x * PLANET_RADIUS, d.y * PLANET_RADIUS, d.z * PLANET_RADIUS)
-		return -18.0 - absf(ocean_noise) * 34.0
+		# Dry-world foundation: solid ground at the reference radius.
+		# Water, when introduced, must be a separate overlay, never the terrain surface.
+		return 0.0
 	var p := d * PLANET_RADIUS
 	var n := _elevation_noise.get_noise_3d(p.x, p.y, p.z)
 	var detail := _continent_noise.get_noise_3d(d.x * 2.0, d.y * 2.0, d.z * 2.0)
