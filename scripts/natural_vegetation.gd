@@ -1,5 +1,5 @@
 extends Node3D
-## Deterministic, quality-scaled spherical lowland vegetation using MultiMeshInstance3D.
+## Deterministic, quality-scaled one-acre vegetation test area using MultiMeshInstance3D.
 ## Asset folders are auto-scanned; procedural fallback meshes are used when no verified
 ## imported meshes exist. No guessed FBX filenames are referenced.
 
@@ -8,16 +8,16 @@ extends Node3D
 @export var seed: int = 8042026
 @export var max_attempts: int = 450000
 @export var generation_batch_size: int = 2500
-@export_range(100.0, 250.0, 1.0) var local_world_radius_m: float = 192.0
+@export_range(20.0, 100.0, 0.1) var local_world_radius_m: float = 35.9 # Circular footprint ~= 1 acre.
 
 const QUALITY_COUNTS := {
-	0: {"forest": 450, "bush": 1300, "grass": 5000, "visibility": 650.0},
-	1: {"forest": 1100, "bush": 2500, "grass": 16000, "visibility": 650.0},
-	2: {"forest": 1500, "bush": 3000, "grass": 24000, "visibility": 650.0},
+	0: {"forest": 18, "bush": 45, "grass": 350, "visibility": 180.0},
+	1: {"forest": 30, "bush": 80, "grass": 650, "visibility": 180.0},
+	2: {"forest": 42, "bush": 110, "grass": 950, "visibility": 180.0},
 }
-const TREE_CLUSTER_RADIUS_M: float = 145.0
-const BUSH_CLUSTER_RADIUS_M: float = 72.0
-const GRASS_CLUSTER_RADIUS_M: float = 28.0
+const TREE_CLUSTER_RADIUS_M: float = 27.0
+const BUSH_CLUSTER_RADIUS_M: float = 14.0
+const GRASS_CLUSTER_RADIUS_M: float = 6.5
 
 var _forest_instance: MultiMeshInstance3D
 var _bush_instance: MultiMeshInstance3D
@@ -324,9 +324,9 @@ func _random_land_direction(rng: RandomNumberGenerator, progress: float = -1.0) 
 	var reference := Vector3.UP if absf(center.y) < 0.9 else Vector3.RIGHT
 	var tangent_a := center.cross(reference).normalized()
 	var tangent_b := center.cross(tangent_a).normalized()
-	var radius_limit := maxf(local_world_radius_m, 100.0)
-	var radius_m := sqrt(rng.randf()) * radius_limit if progress < 0.0 else lerpf(35.0, radius_limit, sqrt(clampf(progress, 0.0, 1.0))) + rng.randf_range(-28.0, 28.0)
-	radius_m = clampf(radius_m, 20.0, radius_limit)
+	var radius_limit := maxf(local_world_radius_m, 10.0)
+	var radius_m := sqrt(rng.randf()) * radius_limit if progress < 0.0 else lerpf(5.0, radius_limit, sqrt(clampf(progress, 0.0, 1.0))) + rng.randf_range(-4.0, 4.0)
+	radius_m = clampf(radius_m, 3.0, radius_limit)
 	var angle := radius_m / WorldMath.PLANET_RADIUS
 	var azimuth := rng.randf_range(0.0, TAU)
 	return (center * cos(angle) + (tangent_a * cos(azimuth) + tangent_b * sin(azimuth)) * sin(angle)).normalized()
