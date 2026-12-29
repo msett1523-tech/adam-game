@@ -16,6 +16,9 @@ var _need_bars: Dictionary = {}
 var _sun_btn: Button
 var _focus_btn: Button
 var _plant_status: Label
+var _chat_panel: PanelContainer
+var _chat_log: RichTextLabel
+var _chat_input: LineEdit
 
 func _ready() -> void:
 	var root := Control.new()
@@ -76,6 +79,8 @@ func _ready() -> void:
 	_sun_btn = _add_btn(controls, "PAUSE SUN", _toggle_sun)
 	_focus_btn = _add_btn(controls, "FOCUS ADAM", _toggle_focus)
 	_add_btn(controls, "ORBIT", func(): god_camera.reset_orbit())
+	_add_btn(controls, "CHAT ADAM", _toggle_chat)
+	_build_chat_panel(root)
 
 	var animal_controls := HBoxContainer.new()
 	animal_controls.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -112,6 +117,62 @@ func _ready() -> void:
 	_plant_status.add_theme_font_size_override("font_size", 14)
 	_plant_status.add_theme_color_override("font_color", Color(0.95, 0.88, 0.62))
 	root.add_child(_plant_status)
+
+
+func _build_chat_panel(root: Control) -> void:
+	_chat_panel = PanelContainer.new()
+	_chat_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_chat_panel.position = Vector2(-370, -390)
+	_chat_panel.custom_minimum_size = Vector2(350, 270)
+	_chat_panel.visible = false
+	_chat_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(_chat_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	_chat_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "CHAT WITH ADAM"
+	heading.add_theme_font_size_override("font_size", 16)
+	column.add_child(heading)
+	_chat_log = RichTextLabel.new()
+	_chat_log.bbcode_enabled = true
+	_chat_log.fit_content = false
+	_chat_log.scroll_active = true
+	_chat_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chat_log.custom_minimum_size = Vector2(320, 175)
+	_chat_log.append_text("[color=khaki]ADAM:[/color] ငါ နားထောင်နေတယ်။")
+	column.add_child(_chat_log)
+	var entry_row := HBoxContainer.new()
+	column.add_child(entry_row)
+	_chat_input = LineEdit.new()
+	_chat_input.placeholder_text = "ADAM ကို စာရေးပါ..."
+	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chat_input.text_submitted.connect(_send_chat_message)
+	entry_row.add_child(_chat_input)
+	var send_button := Button.new()
+	send_button.text = "SEND"
+	send_button.pressed.connect(func(): _send_chat_message(_chat_input.text))
+	entry_row.add_child(send_button)
+
+func _toggle_chat() -> void:
+	if _chat_panel:
+		_chat_panel.visible = not _chat_panel.visible
+		if _chat_panel.visible and _chat_input:
+			_chat_input.grab_focus()
+
+func _send_chat_message(message: String) -> void:
+	var clean := message.strip_edges()
+	if clean.is_empty() or not adam:
+		return
+	var brain: Node = adam.get_node_or_null("Brain")
+	if brain == null or not brain.has_method("receive_owner_message"):
+		_chat_log.append_text("\n[color=orange]SYSTEM:[/color] ADAM chat is unavailable.")
+		return
+	_chat_log.append_text("\n[color=lightblue]YOU:[/color] " + clean.c_escape())
+	var reply := String(brain.call("receive_owner_message", clean))
+	_chat_log.append_text("\n[color=khaki]ADAM:[/color] " + reply.c_escape())
+	_chat_log.scroll_to_line(_chat_log.get_line_count())
+	_chat_input.clear()
 
 func _add_btn(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
