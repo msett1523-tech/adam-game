@@ -115,27 +115,23 @@ func get_surface_radius(unit_dir: Vector3) -> float:
 func get_surface_normal(unit_dir: Vector3) -> Vector3:
 	return WorldMath.get_surface_normal(unit_dir)
 
-func _get_biome_color(elev: float, unit_dir: Vector3) -> Color:
-	var p := unit_dir * WorldMath.PLANET_RADIUS
-	var moist: float = _noise_moisture.get_noise_3d(p.x, p.y, p.z) * 0.5 + 0.5
-	if WorldMath.get_land_region(unit_dir) < 0:
-		return Color(0.34, 0.30, 0.24) # Dry, solid base; water is never the ground.
-	elif elev < 8.0:
-		return Color(0.76, 0.69, 0.49)  # Sand / shore
-	elif elev < 85.0:
-		var meadow := Color(0.32, 0.53, 0.22)
-		var forest := Color(0.18, 0.38, 0.16)
-		var dry_grass := Color(0.54, 0.56, 0.26)
-		var c := dry_grass.lerp(meadow, clampf(moist * 1.4, 0.0, 1.0))
-		return c.lerp(forest, clampf((moist - 0.48) * 1.8, 0.0, 1.0))
-	elif elev < 165.0:
-		var rock := Color(0.41, 0.39, 0.35)
-		var moss := Color(0.27, 0.39, 0.20)
-		return moss.lerp(rock, clampf((elev - 78.0) / 80.0, 0.0, 1.0))
-	elif elev < 235.0:
-		return Color(0.46, 0.44, 0.41)  # High mountain rock
-	else:
-		return Color(0.90, 0.92, 0.95)  # Peak snow
+func _get_biome_color(_elev: float, unit_dir: Vector3) -> Color:
+	var biome := int(WorldMath.get_vegetation_biome(unit_dir))
+	match biome:
+		WorldMath.VegetationBiome.OCEAN:
+			return Color(0.34, 0.30, 0.24)
+		WorldMath.VegetationBiome.BEACH:
+			return Color(0.72, 0.65, 0.46)
+		WorldMath.VegetationBiome.GRASSLAND:
+			return Color(0.43, 0.52, 0.23)
+		WorldMath.VegetationBiome.FOREST:
+			return Color(0.18, 0.36, 0.14)
+		WorldMath.VegetationBiome.FOOTHILL:
+			return Color(0.29, 0.40, 0.22)
+		WorldMath.VegetationBiome.MOUNTAIN:
+			return Color(0.43, 0.41, 0.37)
+		_:
+			return Color(0.82, 0.84, 0.85)
 
 func _build_chunk(face_up: Vector3, axis_a: Vector3, axis_b: Vector3, u0: float, u1: float, v0: float, v1: float, res: int) -> MeshInstance3D:
 	var st := SurfaceTool.new()
