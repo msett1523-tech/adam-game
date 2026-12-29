@@ -52,7 +52,7 @@ func _ribbon(points: PackedVector2Array, width: float, material: Material, name_
 func _create_streams() -> void:
 	var origin := Vector2(132.0, 8.0)
 	for i in range(3):
-		var a := -0.72 + float(i) * 0.72
+		var a := 2.45 + float(i) * 0.85
 		var start := origin + Vector2(cos(a), sin(a)) * 18.0
 		var finish := Vector2(cos(a + 1.1), sin(a + 1.1)) * 188.0
 		var points := PackedVector2Array()
