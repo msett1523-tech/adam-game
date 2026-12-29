@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/planet_terrain.gd" id="1_planet"]
 [ext_resource type="Script" path="res://scripts/sky_atmosphere.gd" id="2_sky"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/cave_placement.gd" id="10_cave"]
 [ext_resource type="Script" path="res://scripts/animal_system.gd" id="11_animals"]
 [ext_resource type="Script" path="res://scripts/world/plant_patch_runtime.gd" id="12_patch_runtime"]
+[ext_resource type="Script" path="res://scripts/island_features.gd" id="13_island_features"]
 
 [node name="Main" type="Node3D"]
 
@@ -34,7 +35,7 @@ world_env = NodePath("../WorldEnvironment")
 script = ExtResource("1_planet")
 
 [node name="Adam" parent="." instance=ExtResource("5_adam")]
-position = Vector3(0, 10500, 28000)
+position = Vector3(0, 352, 945)
 planet = NodePath("../Planet")
 
 [node name="ForageSpawner" type="Node3D" parent="." node_paths=PackedStringArray("planet", "adam")]
@@ -83,3 +84,6 @@ script = ExtResource("10_cave")
 script = ExtResource("12_patch_runtime")
 camera_rig = NodePath("../GodCamera")
 natural_vegetation = NodePath("../NaturalVegetation")
+
+[node name="IslandFeatures" type="Node3D" parent="."]
+script = ExtResource("13_island_features")
