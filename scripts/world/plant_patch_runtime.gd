@@ -102,6 +102,7 @@ func create_patch() -> Dictionary:
 	if result.ok:
 		_status = "Created and selected patch %d (%d plants)" % [result.patch_id, result.plant_ids.size()]
 		_refresh_visuals()
+		_focus_patch_view()
 		_save_session()
 	else:
 		_status = "Create failed: " + String(result.error_code)
@@ -172,9 +173,15 @@ func _finish_edit(result: Dictionary, success_text: String) -> void:
 	if result.get("ok", false):
 		_status = success_text
 		_refresh_visuals()
+		_focus_patch_view()
 		_save_session()
 	else:
 		_status = "Edit failed: " + String(result.get("error_code", &"UNKNOWN"))
+
+func _focus_patch_view() -> void:
+	if camera_rig != null:
+		camera_rig.set("_target_dir", _view_direction())
+		camera_rig.set("_target_altitude", 55.0)
 
 func _set_status_error(message: String) -> Dictionary:
 	_status = message
@@ -248,7 +255,7 @@ func _save_session() -> void:
 	var absolute_tmp := ProjectSettings.globalize_path(PATCH_META_SAVE + ".tmp")
 	var absolute_final := ProjectSettings.globalize_path(PATCH_META_SAVE)
 	var dir := DirAccess.open("user://")
-	if dir == null or dir.rename(absolute_tmp, absolute_final) != OK:
+	if dir == null or DirAccess.rename_absolute(absolute_tmp, absolute_final) != OK:
 		push_warning("PlantPatchRuntime: patch metadata atomic rename failed.")
 		return
 

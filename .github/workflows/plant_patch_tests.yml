@@ -9,6 +9,10 @@ on:
       - "scripts/world/plant_placer.gd"
       - "scripts/world/foliage_streamer.gd"
       - "scripts/world/plant_patches.gd"
+      - "scripts/world/plant_patch_runtime.gd"
+      - "scripts/hud.gd"
+      - "scenes/main.tscn"
+      - "tests/test_main_scene_plant_editor.gd"
       - "scripts/planet_terrain.gd"
       - "scripts/world_math.gd"
       - "data/asset_manifest.json"
@@ -79,6 +83,12 @@ jobs:
             echo "Plant patch regression suite reported script errors or leaked objects." >&2
             exit 1
           fi
+
+      - name: Run actual main-scene plant editor integration test
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/test_main_scene_plant_editor.gd
 
       - name: Upload plant patch test log
         if: always()
