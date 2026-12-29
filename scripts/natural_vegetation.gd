@@ -11,9 +11,9 @@ extends Node3D
 @export_range(100.0, 250.0, 1.0) var local_world_radius_m: float = 192.0
 
 const QUALITY_COUNTS := {
-	0: {"forest": 650, "bush": 1400, "grass": 5000, "visibility": 650.0},
-	1: {"forest": 1800, "bush": 4500, "grass": 16000, "visibility": 650.0},
-	2: {"forest": 2800, "bush": 7000, "grass": 24000, "visibility": 650.0},
+	0: {"forest": 450, "bush": 1400, "grass": 5000, "visibility": 650.0},
+	1: {"forest": 1100, "bush": 4500, "grass": 16000, "visibility": 650.0},
+	2: {"forest": 1500, "bush": 7000, "grass": 24000, "visibility": 650.0},
 }
 const TREE_CLUSTER_RADIUS_M: float = 145.0
 const BUSH_CLUSTER_RADIUS_M: float = 72.0
@@ -278,7 +278,7 @@ func _rebuild_for_quality(q: int) -> void:
 	rng.seed = seed + q * 1009
 
 	var forest_points: Array[Dictionary] = await _sample_clustered_points(
-		int(settings.forest), 8.0, TREE_CLUSTER_RADIUS_M, 7, 15,
+		int(settings.forest), 6.0, TREE_CLUSTER_RADIUS_M, 7, 15,
 		"tree", rng, [], 0.0, 1.5, token
 	)
 	if token != _generation_token:
@@ -434,7 +434,7 @@ func _sample_clustered_points(
 	var cluster_remaining := 0
 	while accepted.size() < target_count and attempts < max_attempts:
 		attempts += 1
-		var direction := _random_land_direction(rng, float(accepted.size()) / maxf(float(target_count), 1.0)) if cluster_remaining <= 0 else _random_cluster_direction(cluster_center, cluster_radius, rng)
+		var direction := _random_land_direction(rng, float(attempts) / maxf(float(max_attempts), 1.0)) if cluster_remaining <= 0 else _random_cluster_direction(cluster_center, cluster_radius, rng)
 		if direction.length_squared() < 0.5:
 			continue
 		if not WorldMath.is_vegetation_suitable(direction):
