@@ -8,9 +8,9 @@ extends Node3D
 @onready var cam: Camera3D = $Camera3D
 
 const MIN_ALTITUDE: float = 12.0
-const MAX_ALTITUDE: float = 1200.0
-const DEFAULT_ALTITUDE: float = 220.0
-const LOCAL_PLAY_RADIUS_M: float = 1800.0
+const MAX_ALTITUDE: float = 260.0
+const DEFAULT_ALTITUDE: float = 95.0
+const LOCAL_PLAY_RADIUS_M: float = 205.0
 var _target_dir: Vector3 = Vector3(0.0, 0.35, 0.94).normalized()
 var _altitude: float = DEFAULT_ALTITUDE
 var _target_altitude: float = DEFAULT_ALTITUDE
