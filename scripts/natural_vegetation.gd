@@ -8,12 +8,12 @@ extends Node3D
 @export var seed: int = 8042026
 @export var max_attempts: int = 450000
 @export var generation_batch_size: int = 2500
-@export_range(300.0, 5000.0, 50.0) var local_world_radius_m: float = 1800.0
+@export_range(100.0, 250.0, 1.0) var local_world_radius_m: float = 192.0
 
 const QUALITY_COUNTS := {
-	0: {"forest": 900, "bush": 2100, "grass": 7000, "visibility": 32000.0},
-	1: {"forest": 3000, "bush": 7000, "grass": 25000, "visibility": 32000.0},
-	2: {"forest": 9000, "bush": 18000, "grass": 73000, "visibility": 32000.0},
+	0: {"forest": 650, "bush": 1400, "grass": 5000, "visibility": 650.0},
+	1: {"forest": 1300, "bush": 3000, "grass": 11000, "visibility": 650.0},
+	2: {"forest": 2200, "bush": 5000, "grass": 18000, "visibility": 650.0},
 }
 const TREE_CLUSTER_RADIUS_M: float = 145.0
 const BUSH_CLUSTER_RADIUS_M: float = 72.0
