@@ -40,7 +40,7 @@ func _run() -> void:
 	_check(bool(created.get("ok", false)), "NEW CLUSTER creates a valid 10-plant patch (%s)" % String(created.get("error_code", &"")))
 	_check(int(editor.call("get_selected_count")) == 10, "New cluster is selected as a complete group")
 	var visuals := 0
-	for species_id in ["canopy_tree", "fruit_tree", "tropical_bush", "grass_clump"]:
+	for species_id in ["canopy_tree", "fruit_tree", "tropical_bush", "wild_flower", "grass_clump"]:
 		var node: MultiMeshInstance3D = editor.get_node_or_null("Editable_" + species_id)
 		if node and node.multimesh:
 			visuals += node.multimesh.instance_count
